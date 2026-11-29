@@ -8,6 +8,7 @@ interface FixtureConfig {
   kind: FixtureKind
   title: string
   prompt: string
+  question: string
   reasons: [string, string, string]
   isAlarm: boolean
   azimuthDeg: number
@@ -25,22 +26,24 @@ interface FixtureConfig {
 // front: outlet 30 → 90 cm, damage 40 → 100 cm. The azimuths are unchanged so each
 // fixture still sits in its original quadrant around the user.
 const FIXTURES: FixtureConfig[] = [
-  { kind: "smoke",       title: "Smoke alarm",       prompt: "Smoke alarm: press its test button",   reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 0,   radiusCm: 100, heightCm: 240, meshIdx: 3, size: new vec3(12, 2, 12) },
-  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 45,  radiusCm: 100, heightCm: 150, meshIdx: 0, size: new vec3(10, 8, 4) },
-  { kind: "lock",        title: "Entry door lock",   prompt: "Entry door lock: turn and check",      reasons: ["Doesn't latch", "Key sticks", "Deadbolt broken"], isAlarm: false, azimuthDeg: 90,  radiusCm: 100, heightCm: 100, meshIdx: 0, size: new vec3(8, 5, 5) },
-  { kind: "window",      title: "Window",            prompt: "Window: open, close, lock",             reasons: ["Won't open", "Won't lock", "Cracked"], isAlarm: false, azimuthDeg: 135, radiusCm: 100, heightCm: 120, meshIdx: 0, size: new vec3(40, 50, 2) },
-  { kind: "kitchentap",  title: "Kitchen tap",       prompt: "Kitchen tap: hot, cold, pressure",      reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 180, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
-  { kind: "bathroomtap", title: "Bathroom tap",      prompt: "Bathroom tap: hot, cold, pressure",     reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 225, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
-  { kind: "outlet",      title: "Electrical outlet", prompt: "Outlet: test with a device",            reasons: ["No power", "Loose", "Scorched"], isAlarm: false, azimuthDeg: 270, radiusCm: 100, heightCm: 30,  meshIdx: 5, size: new vec3(8, 10, 1) },
-  { kind: "damage",      title: "Walls and floors",  prompt: "Walls and floors: look for damage",     reasons: ["Hole or dent", "Stain", "Water damage"], isAlarm: false, azimuthDeg: 315, radiusCm: 100, heightCm: 40,  meshIdx: 5, size: new vec3(25, 20, 1) },
+  { kind: "smoke",       title: "Smoke alarm",       prompt: "Smoke alarm: press its test button",   question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 0,   radiusCm: 100, heightCm: 240, meshIdx: 3, size: new vec3(12, 2, 12) },
+  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 45,  radiusCm: 100, heightCm: 150, meshIdx: 0, size: new vec3(10, 8, 4) },
+  { kind: "lock",        title: "Entry door lock",   prompt: "Entry door lock: turn and check",      question: "Does the door latch, lock and unlock?", reasons: ["Doesn't latch", "Key sticks", "Deadbolt broken"], isAlarm: false, azimuthDeg: 90,  radiusCm: 100, heightCm: 100, meshIdx: 0, size: new vec3(8, 5, 5) },
+  { kind: "window",      title: "Window",            prompt: "Window: open, close, lock",             question: "Does the window open, close and lock without visible damage?", reasons: ["Won't open", "Won't lock", "Cracked"], isAlarm: false, azimuthDeg: 135, radiusCm: 100, heightCm: 120, meshIdx: 0, size: new vec3(40, 50, 2) },
+  { kind: "kitchentap",  title: "Kitchen tap",       prompt: "Kitchen tap: hot, cold, pressure",      question: "Do hot and cold water run with good pressure and no leaks?", reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 180, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
+  { kind: "bathroomtap", title: "Bathroom tap",      prompt: "Bathroom tap: hot, cold, pressure",     question: "Do hot and cold water run with good pressure and no leaks?", reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 225, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
+  { kind: "outlet",      title: "Electrical outlet", prompt: "Outlet: test with a device",            question: "Is the outlet intact and supplying power?", reasons: ["No power", "Loose", "Scorched"], isAlarm: false, azimuthDeg: 270, radiusCm: 100, heightCm: 30,  meshIdx: 5, size: new vec3(8, 10, 1) },
+  { kind: "damage",      title: "Walls and floors",  prompt: "Walls and floors: look for damage",     question: "Are the walls and floors free of visible damage?", reasons: ["Hole or dent", "Stain", "Water damage"], isAlarm: false, azimuthDeg: 315, radiusCm: 100, heightCm: 40,  meshIdx: 5, size: new vec3(25, 20, 1) },
 ]
 
-const TORONTO_LINE = "Toronto: landlords must keep smoke and CO alarms working. Call 311. Source: toronto.ca"
-// v4: three left-aligned lines so each fits innerW at BODY and Source sits on its own line.
+// R2: guidance qualified per the City of Toronto pages (notify the landlord first; 311 when
+// required working alarms are not provided). Full page titles live in the help view.
+const TORONTO_LINE = "Toronto: notify your landlord about alarm problems. If required working alarms aren't provided, call 311 for Toronto Fire Services.\nSource: City of Toronto, Smoke Alarms; Carbon Monoxide Alarms."
+// Report footer: same guidance in three left-aligned lines that fit innerW at BODY.
 const TORONTO_LINES: [string, string, string] = [
-  "Toronto: landlords must keep smoke and CO",
-  "alarms working. Call 311.",
-  "Source: toronto.ca",
+  "Toronto: notify your landlord. If required",
+  "working alarms aren't provided, call 311.",
+  "Source: City of Toronto alarm pages",
 ]
 
 // REDESIGN v2 shared spec: calibrated from a 636x1024 portrait capture at z=-110 where
@@ -92,22 +95,39 @@ const PUCK_COL    = new vec4(0.902, 0.910, 0.933, 1)
 const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
 const RED_COL         = new vec4(0.6,   0,     0,     1)
 const NAVY_PRESSED    = new vec4(0.002, 0.070, 0.210, 1)
+// R2 additive-display treatment: cards are navy (low luminance) with bright foreground.
+// LIGHT_NAVY lifts primary buttons and the results panel off the navy card; TEXT_WHITE is a
+// softened 88% white for body text; BRIGHT_RED is the visible problem accent (outlines, marks).
+const LIGHT_NAVY      = new vec4(0.090, 0.220, 0.500, 1)
+const TEXT_WHITE      = new vec4(0.88,  0.88,  0.88,  1)
+const OUTLINE_WHITE   = new vec4(0.85,  0.87,  0.92,  1)
+const OUTLINE_PRESSED = new vec4(0.55,  0.57,  0.62,  1)
+const BRIGHT_RED      = new vec4(1.0,   0.40,  0.40,  1)
+const UNTESTED_COL    = new vec4(0.62,  0.65,  0.72,  1)
 const RED_PRESSED     = new vec4(0.36,  0,     0,     1)
 const BTN_PRESS_SCALE = 0.93
 
 type FlowState = "idle" | "awaiting_tap" | "awaiting_works_problem" | "awaiting_reason" | "advancing" | "report"
+  | "awaiting_edit_choice" | "reviewing"
+
+// R2: a recorded result. ok=true is Works; ok=false with a reason is an issue; untested=true
+// is "Couldn't test" (counted separately, never as an issue or an OK).
+type CheckResult = { ok: boolean; reason?: string; untested?: boolean }
 
 interface Checkpoint {
   cfg: FixtureConfig
   root: SceneObject
   interactable: Interactable
   glowRing: SceneObject
+  housing: SceneObject
   label: SceneObject
   labelContext: Text3D        // v2: "<Title> - Check N of 8" CONTEXT size Regular navy
   labelInstruction: Text3D    // v2: instruction line BODY size Bold navy
   labelText: Text3D           // legacy alias → labelInstruction (older callers only)
   pinGreen: SceneObject
   pinRed: SceneObject
+  pinUntested: SceneObject
+  labelHint: Text3D           // R2: "Then pinch the marker to record the result."
   miniDotGreen: SceneObject
   miniDotRed: SceneObject
   worldPos: vec3
@@ -151,7 +171,7 @@ export class MoveInMark extends BaseScriptComponent {
   private checkpoints: Checkpoint[] = []
   private state: FlowState = "idle"
   private currentIndex: number = -1
-  private results: (null | { ok: boolean; reason?: string })[] = []
+  private results: (null | CheckResult)[] = []
   private wired: boolean = false
 
   private startCard!: SceneObject
@@ -197,16 +217,39 @@ export class MoveInMark extends BaseScriptComponent {
   }[] = []                                   // 8 cells in a 2x4 grid
   private reportToronto!: Text3D             // compact Toronto note (joined for LEAF)
   private reportTorontoLines: Text3D[] = []  // v3 fix: two left-aligned lines for the Toronto note
-  private reportStartOver!: ButtonHandle     // secondary (navy outline + navy label)
+  private reportStartOver!: ButtonHandle     // secondary (light outline + light label)
+  // R2 additions
+  private cardPivot!: SceneObject
+  private untestedButton!: ButtonHandle
+  private reasonRows!: SceneObject
+  private reasonsBackButton!: ButtonHandle
+  private reasonsHelpLabel: Text3D | null = null
+  private editCard!: SceneObject
+  private editContext!: Text3D
+  private editHeading!: Text3D
+  private editButton!: ButtonHandle
+  private keepButton!: ButtonHandle
+  private editIdx: number = -1               // fixture whose result is being viewed/edited
+  private editReturn: "walk" | "report" = "walk"
+  private reviewIdx: number = -1             // fixture under "Review issue"
+  private reportIssuePage: number = 0        // which issue the report row shows
+  private reportFails: { idx: number; title: string; reason: string }[] = []
+  private reportReviewButton!: ButtonHandle
+  private reportNextButton!: ButtonHandle
+  private reportCellHighlights: SceneObject[] = []
+  private reportCellUntested: SceneObject[] = []
+  private camObj: SceneObject | null = null
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
   }
 
   private onStart(): void {
+    this.camObj = this.findRootByName("Camera Object")
     this.buildScene()
     this.resetFlow()
     this.applyCaptureMode()
+    this.createEvent("UpdateEvent").bind(() => this.updateCue())
   }
 
   // Drive the lens directly to a target screen for headless capture.
@@ -215,6 +258,16 @@ export class MoveInMark extends BaseScriptComponent {
     if (m === "" || m === "idle") return
     // demo: autoplay the full flow on a timed script with camera animation.
     if (m === "demo") { this.runDemo(); return }
+    // Still captures use a fixed viewpoint so every shot is framed the same way. The
+    // smoke-alarm mark and the CO-alarm glow are about 50 degrees apart, so "marks" steps
+    // back into the room to fit both in one view.
+    if (m === "marks") this.setCapturePose(new vec3(45, 0, 150), new vec3(46.4, 13.1, 50.9))
+    else if (m === "firstGlow") this.setCapturePose(new vec3(0, 20, 60), new vec3(0, 70, -100))
+    else if (m === "review") this.setCapturePose(new vec3(0, 0, 0), new vec3(70.7, 12, -70.7))
+    else this.setCapturePose(new vec3(0, 0, 0), new vec3(0, 0, -100))
+    this.faceCardsToView()
+    if (m === "start") return
+    if (this.applyCaptureModeR2(m)) return
     // Start → first fixture glow
     this.simulatePinchStart()
     if (m === "firstGlow") return
@@ -224,20 +277,54 @@ export class MoveInMark extends BaseScriptComponent {
     // Press Problem → reasons card
     this.simulatePinchProblem()
     if (m === "reasons") return
+    // "report" and "review" fall through to the C5 report mix below.
     // Jump directly to the report screen with the C5 result mix: fixture 1 = problem,
     // all others = works. Bypasses the 0.7s per-step advance delay used in normal flow.
     for (let i = 0; i < this.checkpoints.length; i++) {
       const ok = i !== 1
       this.results[i] = { ok, reason: ok ? undefined : this.checkpoints[i].cfg.reasons[0] }
-      const cp = this.checkpoints[i]
-      cp.pinGreen.enabled = ok
-      cp.pinRed.enabled = !ok
-      cp.glowRing.enabled = false
-      cp.label.enabled = false
     }
     this.reasonsCard.enabled = false
     this.worksProblemCard.enabled = false
     this.finish()
+    if (m === "review") this.onReviewPressed()
+  }
+
+  // R2 capture states that start from "smoke alarm marked Works":
+  //   marks     the smoke-alarm OK mark stays while the CO alarm glows
+  //   coWP      Works / Problem / Couldn't test card for the CO alarm
+  //   coReasons CO-alarm reasons card (heading "CO alarm · Check 2 of 8")
+  //   coHelp    the same card with Help & source open
+  //   edit      pinching the completed smoke alarm opens its record
+  //   allProblems / mixed / clean / noAlarm   report states for edge-case checks
+  private applyCaptureModeR2(m: string): boolean {
+    const known = ["marks", "coWP", "coReasons", "coHelp", "edit", "allProblems", "mixed", "clean", "noAlarm"]
+    if (known.indexOf(m) < 0) return false
+    this.simulatePinchStart()
+    if (m === "allProblems" || m === "mixed" || m === "clean" || m === "noAlarm") {
+      for (let i = 0; i < this.checkpoints.length; i++) {
+        const cfg = this.checkpoints[i].cfg
+        if (m === "clean") this.results[i] = { ok: true }
+        else if (m === "noAlarm") this.results[i] = i === 3 ? { ok: false, reason: cfg.reasons[1] } : { ok: true }
+        else if (m === "allProblems") this.results[i] = { ok: false, reason: cfg.reasons[i % 3] }
+        else if (i === 1) this.results[i] = { ok: false, reason: cfg.reasons[0] }
+        else if (i === 4) this.results[i] = { ok: false, untested: true }
+        else if (i === 6) this.results[i] = { ok: false, reason: cfg.reasons[2] }
+        else this.results[i] = { ok: true }
+      }
+      this.finish()
+      return true
+    }
+    this.results[0] = { ok: true }
+    this.currentIndex = 1
+    this.showCurrent()
+    if (m === "marks") return true
+    if (m === "edit") { this.onFixturePressed(0); return true }
+    this.onFixturePressed(1)
+    if (m === "coWP") return true
+    this.onProblemPressed()
+    if (m === "coHelp") this.onHelpPressed()
+    return true
   }
 
   // --------------- scene construction ---------------
@@ -261,11 +348,15 @@ export class MoveInMark extends BaseScriptComponent {
     const START_TOP_Y = 14
     // v4: card grows to accommodate LABEL-sized purpose line + SPACE_MD above the button.
     const START_H     = 31
+    // R2: every card hangs off cardPivot, which turns to face the user's current heading when
+    // a card opens, so a card always appears where the user is looking.
+    this.cardPivot = global.scene.createSceneObject("CardPivot")
+    this.cardPivot.setParent(root)
     this.startCard = global.scene.createSceneObject("StartCard")
-    this.startCard.setParent(root)
+    this.startCard.setParent(this.cardPivot)
     this.startCard.getTransform().setLocalPosition(new vec3(0, START_TOP_Y - START_H / 2, -110))
     this.addMeshVisual(this.startCard, "StartBg",
-      this.makeRoundedRectMesh(CARD_W, START_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+      this.makeRoundedRectMesh(CARD_W, START_H, CARD_RADIUS), this.navyMat, new vec3(0, 0, 0))
     // v4 fix: Screen 1 inset must be TEXT_X (card_left + CARD_PAD + SPACE_MD), matching
     // Screens 3/4 so the mark/heading/body left edges line up across cards.
     const startLeftX = -CARD_W / 2 + CARD_PAD + SPACE_MD
@@ -278,6 +369,7 @@ export class MoveInMark extends BaseScriptComponent {
       this.makeTopRoundedRectMesh(CARD_W, startBandH, CARD_RADIUS),
       this.navyMat, new vec3(0, startBandCy, 0.05))
     const startHeaderY = START_H / 2 - CARD_PAD - startMarkSz / 2
+    this.makeDivider(this.startCard, new vec3(0, START_H / 2 - startBandH, 0.5), CARD_W - 2 * CARD_PAD)
     this.makeAlarmMark(this.startCard, new vec3(startLeftX + startMarkSz / 2, startHeaderY, 1.0), startMarkSz, true)
     const startHeadingObj = global.scene.createSceneObject("StartHeading")
     startHeadingObj.setParent(this.startCard)
@@ -293,208 +385,211 @@ export class MoveInMark extends BaseScriptComponent {
     startPurposeObj.setParent(this.startCard)
     startPurposeObj.getTransform().setLocalPosition(new vec3(startLeftX, startPurposeY, 1.0))
     const startPurposeText = this.addTextDirect(
-      startPurposeObj, "Check alarms, locks, taps + more", LABEL_SIZE, this.navyMat, true)
+      startPurposeObj, "Check alarms, locks, taps + more", LABEL_SIZE, this.whiteMat, true)
     const startCountY = startPurposeY - startLabelEm / 2 - SPACE_SM - startBodyEm / 2
     const startCountObj = global.scene.createSceneObject("StartCount")
     startCountObj.setParent(this.startCard)
     startCountObj.getTransform().setLocalPosition(new vec3(startLeftX, startCountY, 1.0))
     const startCountText = this.addTextDirect(
-      startCountObj, "8 move-in checks", BODY_SIZE, this.navyMat, false)
+      startCountObj, "8 move-in checks", BODY_SIZE, this.whiteMat, false)
+    this.softWhite(startCountText)
     // Primary "Start checks" button — SPACE_MD below the count line, CARD_PAD above bottom.
     const startInnerW = CARD_W - 2 * CARD_PAD
     const startBtnY   = startCountY - startBodyEm / 2 - SPACE_MD - BTN_HEIGHT / 2
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start checks",
       new vec3(0, startBtnY, 1.0), new vec3(startInnerW, BTN_HEIGHT, 1),
-      this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
+      this.navyMat, this.whiteMat, LABEL_SIZE, LIGHT_NAVY, NAVY_PRESSED, this.whiteMat, OUTLINE_WHITE)
     this.leftAlignText(startHeadingText, startLeftX + startMarkSz + SPACE_SM)
     this.leftAlignText(startPurposeText, startLeftX)
     this.leftAlignText(startCountText, startLeftX)
 
-    // -------- REDESIGN v2 Screens 3 + 4 — shared card width + anchored top so the header
-    // stays put when the Works/Problem card becomes the Reasons card. Both cards sit at the
-    // same z=-110 as the Report card and share the same top-edge world Y (TOP_Y_V2) so the
-    // context + heading render at the same pixel position across the state change.
+    // -------- R2 Screens 3 + 4 + Edit card. Every card body is navy (low luminance on an
+    // additive display) with bright foreground text, a light divider under the header, and
+    // lifted LIGHT_NAVY primary buttons with a light outline. All three cards share the top
+    // anchor TOP_Y_V2 so the context line stays put across state changes.
     const TOP_Y_V2 = 14
-    // v4: card heights recomputed for the new BODY/HEADING sizes (band grows) + the taller
-    // secondary "Help & source" matching Start over. Row height tightened to fit the FOV clip.
-    const WP_H  = 26
-    const RSN_H = 48
     const innerW_c = CARD_W - 2 * CARD_PAD
     const leftX_c  = -CARD_W / 2 + CARD_PAD
-    // v3 fix: header context + heading move to leftX_c + SPACE_MD so they line up with the
-    // row labels on Screen 4 (rows have SPACE_MD inner padding).
     const headerTextX = leftX_c + SPACE_MD
+    const textW_c = CARD_W - 2 * TEXT_X_OFFSET
+    const ctxEm   = CONTEXT_SIZE / 43.886
+    const headEm  = HEADING_SIZE / 43.886
+    const labEm   = LABEL_SIZE / 43.886
+    // Two wrapped LABEL lines for fixture-specific questions such as
+    // "Does the window open, close and lock without visible damage?"
+    const qH = 2 * labEm * 1.18
+    const SEC_H = 5.0
 
-    // Screen 3 card centre so its TOP sits at TOP_Y_V2.
+    // ---- Screen 3: Works / Problem / Couldn't test
+    const WP_H = CARD_PAD + ctxEm + SPACE_SM + qH + SPACE_MD + SPACE_MD + BTN_HEIGHT + SPACE_SM + SEC_H + CARD_PAD
     this.worksProblemCard = global.scene.createSceneObject("WorksProblemCard")
-    this.worksProblemCard.setParent(root)
+    this.worksProblemCard.setParent(this.cardPivot)
     this.worksProblemCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - WP_H / 2, -110))
     this.addMeshVisual(this.worksProblemCard, "WPBg",
-      this.makeRoundedRectMesh(CARD_W, WP_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
-    // v3 navy header band containing context + heading (white text).
-    const ctxEm  = CONTEXT_SIZE / 43.886
-    const headEm = HEADING_SIZE / 43.886
-    const bandH_v3 = CARD_PAD + ctxEm + SPACE_SM + headEm + SPACE_MD
-    const wpBandCy = WP_H / 2 - bandH_v3 / 2
-    this.addMeshVisual(this.worksProblemCard, "WPHeaderBand",
-      this.makeTopRoundedRectMesh(CARD_W, bandH_v3, CARD_RADIUS),
-      this.navyMat, new vec3(0, wpBandCy, 0.05))
-    const headerCtxYLocal_wp  = WP_H / 2 - CARD_PAD - ctxEm / 2
-    const headerHeadYLocal_wp = headerCtxYLocal_wp - ctxEm / 2 - SPACE_SM - headEm / 2
+      this.makeRoundedRectMesh(CARD_W, WP_H, CARD_RADIUS), this.navyMat, new vec3(0, 0, 0))
+    const wpCtxY = WP_H / 2 - CARD_PAD - ctxEm / 2
     const wpCtxObj = global.scene.createSceneObject("WPContext")
     wpCtxObj.setParent(this.worksProblemCard)
-    wpCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, headerCtxYLocal_wp, 1.0))
+    wpCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, wpCtxY, 1.0))
     this.wpContext = this.addTextDirect(wpCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
+    this.softWhite(this.wpContext)
+    const wpQTop = wpCtxY - ctxEm / 2 - SPACE_SM
     const wpHeadObj = global.scene.createSceneObject("WPHeading")
     wpHeadObj.setParent(this.worksProblemCard)
-    wpHeadObj.getTransform().setLocalPosition(new vec3(headerTextX, headerHeadYLocal_wp, 1.0))
-    this.wpHeading = this.addTextDirect(wpHeadObj, "", HEADING_SIZE, this.whiteMat, true)
+    wpHeadObj.getTransform().setLocalPosition(new vec3(0, wpQTop - qH / 2, 1.0))
+    this.wpHeading = this.addWrappedText(wpHeadObj, "", LABEL_SIZE, true, textW_c, qH)
     this.worksProblemLabel = this.wpHeading   // legacy alias
-    // Two equal primary buttons: SPACE_LG below the band, CARD_PAD below the button row.
-    const wpBandBottomY = WP_H / 2 - bandH_v3
+    const wpHeaderBottom = wpQTop - qH - SPACE_MD
+    this.makeDivider(this.worksProblemCard, new vec3(0, wpHeaderBottom, 0.5), innerW_c)
     const btnGap    = SPACE_MD
     const btnWidth  = (innerW_c - btnGap) / 2
-    const btnRowY   = wpBandBottomY - SPACE_LG - BTN_HEIGHT / 2
+    const btnRowY   = wpHeaderBottom - SPACE_MD - BTN_HEIGHT / 2
     const worksX    = leftX_c + btnWidth / 2
     const problemX  = leftX_c + btnWidth + btnGap + btnWidth / 2
     this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
       new vec3(worksX, btnRowY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
-      this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
+      this.navyMat, this.whiteMat, LABEL_SIZE, LIGHT_NAVY, NAVY_PRESSED, this.whiteMat, OUTLINE_WHITE)
     this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
       new vec3(problemX, btnRowY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
-      this.redMat, this.whiteMat, LABEL_SIZE, RED_COL, RED_PRESSED)
+      this.redMat, this.whiteMat, LABEL_SIZE, RED_COL, RED_PRESSED, this.redMat, BRIGHT_RED)
+    const untestedY = btnRowY - BTN_HEIGHT / 2 - SPACE_SM - SEC_H / 2
+    this.untestedButton = this.makeSecondaryButton(this.worksProblemCard, "CouldntTestButton", "Couldn't test",
+      new vec3(0, untestedY, 1.0), new vec3(26, SEC_H, 1), LABEL_SIZE)
 
-    // Screen 4 card at the same TOP, taller.
-    this.reasonsCard = global.scene.createSceneObject("ReasonsCard")
-    this.reasonsCard.setParent(root)
-    this.reasonsCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - RSN_H / 2, -110))
-    this.addMeshVisual(this.reasonsCard, "ReasonsBg",
-      this.makeRoundedRectMesh(CARD_W, RSN_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
-    // v3 navy header band (same height as Screen 3 so headers anchor) + white text inside.
-    const rsnBandCy = RSN_H / 2 - bandH_v3 / 2
-    this.addMeshVisual(this.reasonsCard, "ReasonsHeaderBand",
-      this.makeTopRoundedRectMesh(CARD_W, bandH_v3, CARD_RADIUS),
-      this.navyMat, new vec3(0, rsnBandCy, 0.05))
-    const headerCtxYLocal_rsn  = RSN_H / 2 - CARD_PAD - ctxEm / 2
-    const headerHeadYLocal_rsn = headerCtxYLocal_rsn - ctxEm / 2 - SPACE_SM - headEm / 2
-    const rsnCtxObj = global.scene.createSceneObject("ReasonsContext")
-    rsnCtxObj.setParent(this.reasonsCard)
-    rsnCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, headerCtxYLocal_rsn, 1.0))
-    this.reasonsContext = this.addTextDirect(rsnCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
-    const rsnHeadObj = global.scene.createSceneObject("ReasonsHeading")
-    rsnHeadObj.setParent(this.reasonsCard)
-    rsnHeadObj.getTransform().setLocalPosition(new vec3(headerTextX, headerHeadYLocal_rsn, 1.0))
-    this.reasonsHeading = this.addTextDirect(rsnHeadObj, "What went wrong?", HEADING_SIZE, this.whiteMat, true)
-    this.reasonsHeader = this.reasonsHeading   // legacy alias
-    // v4: rows inside the card at the inset (width = innerW_c), SPACE_LG below the band,
-    // SPACE_SM between rows. Row inner padding = SPACE_MD so label x matches header x.
-    // rowH 6.0 cm so the whole card + secondary help button + CARD_PAD fit within the FOV.
-    const rsnBandBottomY = RSN_H / 2 - bandH_v3
+    // ---- Screen 4: reasons, with Back and Help & source side by side underneath.
     const rowH  = 6.0
     const rowGap = SPACE_SM
-    const rowsTopY = rsnBandBottomY - SPACE_LG
-    let rowsBottomY = rowsTopY
+    const rowsH = 3 * rowH + 2 * rowGap
+    const RSN_H = CARD_PAD + ctxEm + SPACE_SM + headEm + SPACE_MD + SPACE_MD + rowsH + SPACE_MD + SEC_H + CARD_PAD
+    this.reasonsCard = global.scene.createSceneObject("ReasonsCard")
+    this.reasonsCard.setParent(this.cardPivot)
+    this.reasonsCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - RSN_H / 2, -110))
+    this.addMeshVisual(this.reasonsCard, "ReasonsBg",
+      this.makeRoundedRectMesh(CARD_W, RSN_H, CARD_RADIUS), this.navyMat, new vec3(0, 0, 0))
+    const rsnCtxY = RSN_H / 2 - CARD_PAD - ctxEm / 2
+    const rsnHeadY = rsnCtxY - ctxEm / 2 - SPACE_SM - headEm / 2
+    const rsnCtxObj = global.scene.createSceneObject("ReasonsContext")
+    rsnCtxObj.setParent(this.reasonsCard)
+    rsnCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, rsnCtxY, 1.0))
+    this.reasonsContext = this.addTextDirect(rsnCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
+    this.softWhite(this.reasonsContext)
+    const rsnHeadObj = global.scene.createSceneObject("ReasonsHeading")
+    rsnHeadObj.setParent(this.reasonsCard)
+    rsnHeadObj.getTransform().setLocalPosition(new vec3(headerTextX, rsnHeadY, 1.0))
+    this.reasonsHeading = this.addTextDirect(rsnHeadObj, "What went wrong?", HEADING_SIZE, this.whiteMat, true)
+    this.reasonsHeader = this.reasonsHeading   // legacy alias
+    const rsnHeaderBottom = rsnHeadY - headEm / 2 - SPACE_MD
+    this.makeDivider(this.reasonsCard, new vec3(0, rsnHeaderBottom, 0.5), innerW_c)
+    const rowsTopY = rsnHeaderBottom - SPACE_MD
+    this.reasonRows = global.scene.createSceneObject("ReasonRows")
+    this.reasonRows.setParent(this.reasonsCard)
     for (let i = 0; i < 3; i++) {
       const rowCy = rowsTopY - i * (rowH + rowGap) - rowH / 2
-      const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
+      const btn = this.makeButton(this.reasonRows, `Reason${i + 1}Button`, "",
         new vec3(0, rowCy, 1.0), new vec3(innerW_c, rowH, 1),
-        this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
+        this.navyMat, this.whiteMat, LABEL_SIZE, LIGHT_NAVY, NAVY_PRESSED, this.whiteMat, OUTLINE_WHITE)
       this.reasonButtons.push(btn)
       const labelObj = this.findDescendant(btn.root, "Label") as SceneObject
       if (labelObj) {
         const lt = labelObj.getComponent("Component.Text3D") as Text3D
         this.reasonTexts.push(lt)
       }
-      rowsBottomY = rowCy - rowH / 2
     }
-    // v4 secondary "Help & source" matching Start over: 18 x 5 cm, outline 0.3 cm, LABEL text.
-    const helpH = 5.0
-    const helpY = rowsBottomY - SPACE_MD - helpH / 2
-    // v4 fix: 26 x 5 so the label has ≥ SPACE_MD side padding inside the outline.
+    const rowsBottomY = rowsTopY - rowsH
+    const secW = (innerW_c - SPACE_MD) / 2
+    const secY = rowsBottomY - SPACE_MD - SEC_H / 2
+    this.reasonsBackButton = this.makeSecondaryButton(this.reasonsCard, "ReasonsBackButton", "Back",
+      new vec3(leftX_c + secW / 2, secY, 1.0), new vec3(secW, SEC_H, 1), LABEL_SIZE)
     this.reasonsHelpButton = this.makeSecondaryButton(
       this.reasonsCard, "ReasonsHelpButton", "Help & source",
-      new vec3(0, helpY, 1.0), new vec3(26, helpH, 1), LABEL_SIZE)
-    // Help extension — a white bg that extends the card downward in the help-open state,
-    // plus the hidden help text. Demo-fix: TORONTO_LINE wraps to ~3 lines at BODY_SIZE
-    // inside innerW_c (≈44.6 cm); at bodyEm ≈2.2 cm per line that's ≈6.6 cm of text, so
-    // grow the ext from 7 → 11 cm to hold 3 wrapped lines plus CARD_PAD top/bottom.
-    const helpExtH = 11
-    this.helpShiftCm = helpExtH
-    const extBg = this.addMeshVisual(this.reasonsCard, "ReasonsHelpExt",
-      this.makeRoundedRectMesh(CARD_W, helpExtH, CARD_RADIUS),
-      this.whiteMat, new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, -0.05))
-    this.reasonsHelpExt = extBg
-    // The open help panel must draw over the preview room's sideboard, like the other cards.
-    this.forceOnTop(extBg, 140)
+      new vec3(leftX_c + secW + SPACE_MD + secW / 2, secY, 1.0), new vec3(secW, SEC_H, 1), LABEL_SIZE)
+    this.reasonsHelpLabel = this.findLabel(this.reasonsHelpButton)
+    // Help view: replaces the three reason rows while open, so the card never grows past the
+    // display's field of view. Left-aligned, wrapped BODY text with the full page titles.
+    this.helpShiftCm = 0
+    this.reasonsHelpExt = global.scene.createSceneObject("ReasonsHelpExt")
+    this.reasonsHelpExt.setParent(this.reasonsCard)
     this.reasonsHelpExt.enabled = false
     const helpTextObj = global.scene.createSceneObject("ReasonsHelpText")
     helpTextObj.setParent(this.reasonsCard)
-    helpTextObj.getTransform().setLocalPosition(new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, 0.1))
-    this.torontoText = this.addTextDirect(helpTextObj, TORONTO_LINE, CONTEXT_SIZE, this.navyMat, false)
-    this.torontoText.horizontalOverflow = HorizontalOverflow.Wrap
-    // Demo-fix: tall enough layoutRect so wrapped text has room (3 lines * ~2.2 cm + pad).
-    this.torontoText.layoutRect = Rect.create(-innerW_c / 2, innerW_c / 2, -helpExtH / 2 + CARD_PAD / 2, helpExtH / 2 - CARD_PAD / 2)
-    ;(this.torontoText as unknown as { renderOrder: number }).renderOrder = 145
-    const tAny = this.torontoText as unknown as { depthTest?: boolean }
-    if (tAny.depthTest !== undefined) tAny.depthTest = false
+    helpTextObj.getTransform().setLocalPosition(new vec3(0, rowsTopY - rowsH / 2, 1.0))
+    this.torontoText = this.addWrappedText(helpTextObj, TORONTO_LINE, BODY_SIZE, false, textW_c, rowsH)
     helpTextObj.enabled = false
 
-    // Floor chevron
-    this.floorChevron = global.scene.createSceneObject("FloorChevron")
-    this.floorChevron.setParent(root)
-    const chevVisual = this.floorChevron.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    chevVisual.mesh = this.planeMesh
-    chevVisual.clearMaterials(); chevVisual.addMaterial(this.navyMat)
-    this.floorChevron.getTransform().setLocalPosition(new vec3(0, -140, -80))
-    this.floorChevron.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
-    this.floorChevron.getTransform().setLocalScale(new vec3(0.15, 0.15, 0.15))
+    // ---- Edit card: opened by pinching a fixture that already has a result.
+    const ED_H = CARD_PAD + ctxEm + SPACE_SM + qH + SPACE_MD + SPACE_MD + BTN_HEIGHT + CARD_PAD
+    this.editCard = global.scene.createSceneObject("EditCard")
+    this.editCard.setParent(this.cardPivot)
+    this.editCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - ED_H / 2, -110))
+    this.addMeshVisual(this.editCard, "EditBg",
+      this.makeRoundedRectMesh(CARD_W, ED_H, CARD_RADIUS), this.navyMat, new vec3(0, 0, 0))
+    const edCtxY = ED_H / 2 - CARD_PAD - ctxEm / 2
+    const edCtxObj = global.scene.createSceneObject("EditContext")
+    edCtxObj.setParent(this.editCard)
+    edCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, edCtxY, 1.0))
+    this.editContext = this.addTextDirect(edCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
+    this.softWhite(this.editContext)
+    const edQTop = edCtxY - ctxEm / 2 - SPACE_SM
+    const edHeadObj = global.scene.createSceneObject("EditHeading")
+    edHeadObj.setParent(this.editCard)
+    edHeadObj.getTransform().setLocalPosition(new vec3(0, edQTop - qH / 2, 1.0))
+    this.editHeading = this.addWrappedText(edHeadObj, "", LABEL_SIZE, true, textW_c, qH)
+    const edHeaderBottom = edQTop - qH - SPACE_MD
+    this.makeDivider(this.editCard, new vec3(0, edHeaderBottom, 0.5), innerW_c)
+    const edBtnY = edHeaderBottom - SPACE_MD - BTN_HEIGHT / 2
+    this.editButton = this.makeButton(this.editCard, "EditResultButton", "Edit result",
+      new vec3(worksX, edBtnY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
+      this.navyMat, this.whiteMat, LABEL_SIZE, LIGHT_NAVY, NAVY_PRESSED, this.whiteMat, OUTLINE_WHITE)
+    this.keepButton = this.makeButton(this.editCard, "KeepResultButton", "Keep result",
+      new vec3(problemX, edBtnY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
+      this.navyMat, this.whiteMat, LABEL_SIZE, LIGHT_NAVY, NAVY_PRESSED, this.whiteMat, OUTLINE_WHITE)
+    this.editCard.enabled = false
 
-    // ---------- v4 REPORT screen ----------
-    // One tall upright card. Header band + outcome block + status + navy results PANEL (no
-    // grid dividers, labels in white) + guidance footer + secondary Start over at bottom.
+    // ---- Direction cue: a bright chevron near the edge of the view that points toward the
+    // current fixture (or the issue under review) whenever that fixture is out of view.
+    this.floorChevron = global.scene.createSceneObject("DirectionCue")
+    this.floorChevron.setParent(root)
+    const chev = this.addMeshVisual(this.floorChevron, "Chevron", this.makeChevronMesh(4.0, 0.9), this.whiteMat, new vec3(0, 0, 0))
+    this.forceOnTop(chev, 160)
+    this.floorChevron.enabled = false
+
+    // ---------- R2 REPORT screen ----------
+    // One navy card: header, outcome ("1 issue recorded") with a Next control when there is
+    // more than one issue, the issue shown (fixture · reason), the status line, a lifted
+    // results panel with all eight checks, the Toronto guidance, then Review issue and Start
+    // over side by side.
     this.reportTable = global.scene.createSceneObject("ReportGroup")
-    this.reportTable.setParent(root)
+    this.reportTable.setParent(this.cardPivot)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
     this.reportCard = global.scene.createSceneObject("ReportPanel")
     this.reportCard.setParent(this.reportTable)
-    // final pass: card grows 1.6 cm DOWNWARD only. We keep the original "content top" world Y
-    // (OLD_HALF_H = 32) so every chained content position (band/header/issue/status/panel/
-    // footer/Start over) stays in the same world Y as the v4-fix layout — the band stays put
-    // and Start over stays put — but the white card mesh and its bottom extend by 1.6 cm.
     const OLD_HALF_H = 32
-    const CARD_H_V2 = 65.6   // was 64; +1.6 cm of white space under Start over
+    const CARD_H_V2 = 65.6
     const halfW = CARD_W / 2
-    const halfH = CARD_H_V2 / 2   // 32.8
-    const leftX  = -halfW + CARD_PAD + SPACE_MD   // TEXT_X — every text left edge lands here
+    const halfH = CARD_H_V2 / 2
+    const leftX  = -halfW + CARD_PAD + SPACE_MD   // TEXT_X
     const innerW = CARD_W - 2 * CARD_PAD
-    const innerLeftX  = -halfW + CARD_PAD   // left edge of filled containers (panels, outlines)
-    // Shift card centre DOWN so content anchored at (card_centre_y + (halfH - X)) keeps
-    // the same world Y it had when halfH was OLD_HALF_H and card_centre_y was 0.
-    // world_y(content) = (OLD_HALF_H - halfH) + (halfH - X) = OLD_HALF_H - X — unchanged.
+    const innerLeftX = -halfW + CARD_PAD
     this.reportCard.getTransform().setLocalPosition(new vec3(0, OLD_HALF_H - halfH, -110))
     this.reportCard.getTransform().setLocalRotation(quat.quatIdentity())
     this.addMeshVisual(this.reportCard, "PanelBg",
       this.makeRoundedRectMesh(CARD_W, CARD_H_V2, CARD_RADIUS),
-      this.whiteMat, new vec3(0, 0, 0))
+      this.navyMat, new vec3(0, 0, 0))
 
-    // --- Navy header band: alarm mark + "Move-In Report" in white.
+    // --- Header: alarm mark + "Move-In Report", then a light divider.
     const markSize = 3.6
     const reportBandH = CARD_PAD + markSize + SPACE_MD
-    const reportBandCy = halfH - reportBandH / 2
-    this.addMeshVisual(this.reportCard, "ReportHeaderBand",
-      this.makeTopRoundedRectMesh(CARD_W, reportBandH, CARD_RADIUS),
-      this.navyMat, new vec3(0, reportBandCy, 0.05))
     const headerY = halfH - CARD_PAD - markSize / 2
-    // Alarm mark left edge at TEXT_X (card_left + CARD_PAD + SPACE_MD).
     this.makeAlarmMark(this.reportCard, new vec3(leftX + markSize / 2, headerY, 1.0), markSize, true)
     const headingObj = global.scene.createSceneObject("ReportHeadingText")
     headingObj.setParent(this.reportCard)
     headingObj.getTransform().setLocalPosition(new vec3(leftX + markSize + SPACE_SM, headerY, 1.0))
     this.reportText = this.addTextDirect(headingObj, "Move-In Report", HEADING_SIZE, this.whiteMat, true)
-
-    // --- "N issue(s) found" HEADING navy Bold below the band.
     const bandBottomY = halfH - reportBandH
+    this.makeDivider(this.reportCard, new vec3(0, bandBottomY, 0.5), innerW)
+
+    // --- Outcome line ("1 issue recorded") + compact Next control on the same row.
     const headEmR  = HEADING_SIZE / 43.886
     const labelEmR = LABEL_SIZE / 43.886
     const bodyEmR  = BODY_SIZE / 43.886
@@ -502,14 +597,18 @@ export class MoveInMark extends BaseScriptComponent {
     const issueCountObj = global.scene.createSceneObject("ReportIssueCountText")
     issueCountObj.setParent(this.reportCard)
     issueCountObj.getTransform().setLocalPosition(new vec3(leftX, issueCountY, 1.0))
-    this.reportIssueCount = this.addTextDirect(issueCountObj, "", HEADING_SIZE, this.navyMat, true)
+    this.reportIssueCount = this.addTextDirect(issueCountObj, "", HEADING_SIZE, this.whiteMat, true)
+    const nextW = 11
+    this.reportNextButton = this.makeSecondaryButton(this.reportCard, "ReportNextIssueButton", "Next",
+      new vec3(innerLeftX + innerW - nextW / 2, issueCountY, 1.0), new vec3(nextW, 4.6, 1), BODY_SIZE)
+    this.reportNextButton.root.enabled = false
 
-    // --- Issue row(s): red issue mark + LABEL Bold red text. Pool of up to 8 rows.
+    // --- Issue row: bright issue mark + "Fixture · Reason" (one issue shown at a time).
     const issueRowsTopY = issueCountY - headEmR / 2 - SPACE_SM
     const issueMarkSz   = 2.4
     const issueRowH     = Math.max(issueMarkSz, labelEmR)
     for (let i = 0; i < 8; i++) {
-      const rowCy = issueRowsTopY - issueRowH / 2 - i * (issueRowH + SPACE_SM)
+      const rowCy = issueRowsTopY - issueRowH / 2
       const row = global.scene.createSceneObject(`ReportIssueRow_${i}`)
       row.setParent(this.reportCard)
       row.getTransform().setLocalPosition(new vec3(0, rowCy, 1.0))
@@ -517,40 +616,36 @@ export class MoveInMark extends BaseScriptComponent {
       const textObj = global.scene.createSceneObject("IssueText")
       textObj.setParent(row)
       textObj.getTransform().setLocalPosition(new vec3(leftX + issueMarkSz + SPACE_SM, 0, 0.1))
-      const t = this.addTextDirect(textObj, "", LABEL_SIZE, this.redMat, true)
+      const t = this.addTextDirect(textObj, "", BODY_SIZE, this.whiteMat, true)
       row.enabled = false
       this.reportIssueRows.push({ row, mark, text: t })
     }
 
-    // --- Status line (BODY Bold navy) — heading of the results panel.
-    const issueReserveSlots = 1
-    const issueReserveH = issueReserveSlots * issueRowH + Math.max(0, issueReserveSlots - 1) * SPACE_SM
-    const statusY = issueRowsTopY - issueReserveH - SPACE_MD - bodyEmR / 2
+    // --- Status line.
+    const statusY = issueRowsTopY - issueRowH - SPACE_MD - bodyEmR / 2
     this.reportStatusCheck = global.scene.createSceneObject("ReportStatusCheckHidden")
     this.reportStatusCheck.setParent(this.reportCard)
     this.reportStatusCheck.enabled = false
     const statusObj = global.scene.createSceneObject("ReportStatusText")
     statusObj.setParent(this.reportCard)
     statusObj.getTransform().setLocalPosition(new vec3(leftX, statusY, 1.0))
-    this.reportStatus = this.addTextDirect(statusObj, "", BODY_SIZE, this.navyMat, true)
+    this.reportStatus = this.addTextDirect(statusObj, "", BODY_SIZE, this.whiteMat, true)
+    this.softWhite(this.reportStatus)
 
-    // --- Results PANEL (navy filled rounded rect) with 2 x 4 grid of WHITE labels.
+    // --- Results panel (LIGHT_NAVY, lifted off the navy card) with a 2 x 4 grid.
     const panelInnerPad = SPACE_SM
-    const panelRowH = 4.0
+    const panelRowH = 3.6
     const panelH = panelRowH * 4 + panelInnerPad * 2
     const panelTopY = statusY - bodyEmR / 2 - SPACE_SM
     const panelCy   = panelTopY - panelH / 2
     const panelBg = this.addMeshVisual(this.reportCard, "ReportResultsPanel",
       this.makeRoundedRectMesh(innerW, panelH, BTN_RADIUS),
       this.navyMat, new vec3(0, panelCy, 1.0))
-    // v4 fix: the navy panel must not occlude the white labels/marks on top of it. Draw it
-    // early and skip depth writes so Text3D + marks always paint over it.
     this.forceOnTop(panelBg, 50)
+    this.tint(panelBg, LIGHT_NAVY)
     const cellMarkSz = 2.0
     const colW = innerW / 2
     const panelLeftLocal = -innerW / 2
-    // final pass: nudge the right column LEFT by 0.7 cm so the longest label ("Walls and
-    // floors") has ≈ 22-24 px of clearance to the navy panel's right edge at capture scale.
     const RIGHT_COL_SHIFT = -0.7
     const colCentreX_abs = [panelLeftLocal + colW / 2, panelLeftLocal + colW + colW / 2 + RIGHT_COL_SHIFT]
     for (let r = 0; r < 4; r++) {
@@ -559,21 +654,26 @@ export class MoveInMark extends BaseScriptComponent {
         const cellCy = panelTopY - panelInnerPad - panelRowH / 2 - r * panelRowH
         const cell = global.scene.createSceneObject(`ReportGridCell_${i}`)
         cell.setParent(this.reportCard)
-        // v4 fix: push cells clearly in front of the panel so Text3D wins the depth test.
         cell.getTransform().setLocalPosition(new vec3(colCentreX_abs[c], cellCy, 2.5))
         const cellInnerLeft = -colW / 2 + SPACE_SM
         const okMark = this.makeOkMark(cell, new vec3(cellInnerLeft + cellMarkSz / 2, 0, 0.1), cellMarkSz)
         okMark.enabled = false
         const issueMark = this.makeIssueMark(cell, new vec3(cellInnerLeft + cellMarkSz / 2, 0, 0.1), cellMarkSz)
         issueMark.enabled = false
+        const untMark = this.makeUntestedMark(cell, new vec3(cellInnerLeft + cellMarkSz / 2, 0, 0.1), cellMarkSz)
+        untMark.enabled = false
+        this.reportCellUntested.push(untMark)
+        // Highlight ring around the cell of the issue currently shown in the issue row.
+        const hl = this.addMeshVisual(cell, "CellHighlight",
+          this.makeRoundedRectRingMesh(colW - 0.6, panelRowH - 0.3, 1.0, 0.25), this.whiteMat, new vec3(-0.2, 0, 0.05))
+        this.forceOnTop(hl, 115)
+        hl.enabled = false
+        this.reportCellHighlights.push(hl)
         const textObj = global.scene.createSceneObject("CellText")
         textObj.setParent(cell)
-        // v4 fix: text in front of panel + explicit high renderOrder so it draws above the
-        // navy fill regardless of hierarchy/depth quirks.
         textObj.getTransform().setLocalPosition(new vec3(cellInnerLeft + cellMarkSz + SPACE_SM, 0, 0.5))
         const t = this.addTextDirect(textObj, FIXTURES[i].title, BODY_SIZE, this.whiteMat, false)
         ;(t as unknown as { renderOrder: number }).renderOrder = 150
-        // v4: no dividers — the navy panel groups the cells.
         const divider = global.scene.createSceneObject(`ReportGridDividerDummy_${i}`)
         divider.setParent(this.reportCard)
         divider.enabled = false
@@ -582,8 +682,7 @@ export class MoveInMark extends BaseScriptComponent {
     }
     const panelBottomY = panelTopY - panelH
 
-    // --- Guidance footer — three BODY Regular navy lines, left-aligned at TEXT_X.
-    //     v4 fix: extra SPACE_SM gap above the "Source:" line so it reads as a separate footer.
+    // --- Guidance footer: three BODY lines, left-aligned at TEXT_X.
     const footerTopY = panelBottomY - SPACE_MD
     for (let i = 0; i < 3; i++) {
       const extraGap = i === 2 ? SPACE_SM : 0
@@ -591,27 +690,28 @@ export class MoveInMark extends BaseScriptComponent {
       const lineObj = global.scene.createSceneObject(`ReportTorontoLine_${i}`)
       lineObj.setParent(this.reportCard)
       lineObj.getTransform().setLocalPosition(new vec3(leftX, lineY, 1.0))
-      const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.navyMat, false)
+      const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.whiteMat, false)
+      this.softWhite(t)
       t.horizontalOverflow = HorizontalOverflow.Overflow
       lineObj.enabled = false
       this.reportTorontoLines.push(t)
     }
     const footerBottomY = footerTopY - 3 * bodyEmR - SPACE_SM
-    // Legacy joined string for LEAF substring checks.
     const torontoHiddenObj = global.scene.createSceneObject("ReportTorontoHidden")
     torontoHiddenObj.setParent(this.reportCard)
     torontoHiddenObj.getTransform().setLocalPosition(new vec3(0, 0, -10))
-    this.reportToronto = this.addTextDirect(torontoHiddenObj, "", BODY_SIZE, this.navyMat, false)
+    this.reportToronto = this.addTextDirect(torontoHiddenObj, "", BODY_SIZE, this.whiteMat, false)
     this.reportToronto.sceneObject.enabled = false
 
-    // --- Secondary Start over: SPACE_MD below the footer, CARD_PAD below it.
+    // --- Review issue + Start over side by side.
+    const bottomW = (innerW - SPACE_MD) / 2
     const startOverCy = footerBottomY - SPACE_MD - 2.5
-    // v4 fix: Start over matches Help & source — 26 x 5 so the label has ≥ SPACE_MD side padding.
+    this.reportReviewButton = this.makeSecondaryButton(this.reportCard, "ReviewIssueButton", "Review issue",
+      new vec3(innerLeftX + bottomW / 2, startOverCy, 1.0), new vec3(bottomW, 5, 1), LABEL_SIZE)
     this.reportStartOver = this.makeSecondaryButton(
       this.reportCard, "StartOverButton", "Start over",
-      new vec3(0, startOverCy, 1.0), new vec3(26, 5, 1), LABEL_SIZE)
+      new vec3(innerLeftX + bottomW + SPACE_MD + bottomW / 2, startOverCy, 1.0), new vec3(bottomW, 5, 1), LABEL_SIZE)
     this.startOverButton = this.reportStartOver
-
     // --- Legacy fields kept for LEAF substring checks (getReportSummary stitches these).
     const hiddenBody = global.scene.createSceneObject("ReportBodyHidden")
     hiddenBody.setParent(this.reportCard)
@@ -709,6 +809,12 @@ export class MoveInMark extends BaseScriptComponent {
     glowRing.setParent(root)
     glowRing.getTransform().setLocalPosition(new vec3(0, 0, 3))
     glowRing.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
+    // R2: the fixture stand-in (housing) is its own object so it stays in the room after
+    // its check is done; only the halo belongs to the active glow.
+    const housing = global.scene.createSceneObject("Housing")
+    housing.setParent(root)
+    housing.getTransform().setLocalPosition(new vec3(0, 0, 3))
+    housing.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
     // Alarm puck — a slightly raised light-grey disc with a small navy LED dot at centre and
     // a thin WHITE focus ring around that dot (so the leader from the label points at the
     // actual test point). ONE dominant white halo ring around the whole puck; no navy accent.
@@ -717,24 +823,50 @@ export class MoveInMark extends BaseScriptComponent {
     // too so the glow always reads cleanly on video. On real Specs this is a non-issue —
     // the world mesh does not depth-test Lens content unless the lens opts in.
     const puckR = 5.0
-    const puckObj = this.addMeshVisual(glowRing, "Puck",
-      this.makeRoundedRectMesh(puckR * 2, puckR * 2, puckR), this.greyMat, new vec3(0, 0, 0))
+    // R2: the CO alarm reads as a rounded-square wall unit; the smoke alarm keeps a round
+    // housing with vent rings and a central test button (added below).
+    const puckMesh = cfg.kind === "co"
+      ? this.makeRoundedRectMesh(9.0, 9.0, 1.8)
+      : this.makeRoundedRectMesh(puckR * 2, puckR * 2, puckR)
+    const puckObj = this.addMeshVisual(housing, "Puck", puckMesh, this.greyMat, new vec3(0, 0, 0))
     const puckVisual = puckObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
     if (puckVisual) puckVisual.mainPassOverrides = { baseColor: PUCK_COL, depthTest: false, depthWrite: false }
     if (puckVisual) puckVisual.renderOrder = 108
+    if (cfg.kind === "smoke") {
+      // Smoke alarm housing detail: two vent rings and a raised central test button.
+      const VENT_COL = new vec4(0.66, 0.68, 0.75, 1)
+      const BUTTON_COL = new vec4(0.80, 0.82, 0.87, 1)
+      const vent1 = this.addMeshVisual(housing, "SmokeVentOuter",
+        this.makeRoundedRectRingMesh(8.0, 8.0, 4.0, 0.25), this.greyMat, new vec3(0, 0, 0.04))
+      this.forceOnTop(vent1, 109); this.tint(vent1, VENT_COL)
+      const vent2 = this.addMeshVisual(housing, "SmokeVentInner",
+        this.makeRoundedRectRingMesh(6.0, 6.0, 3.0, 0.25), this.greyMat, new vec3(0, 0, 0.05))
+      this.forceOnTop(vent2, 109); this.tint(vent2, VENT_COL)
+      const testBtn = this.addMeshVisual(housing, "SmokeTestButton",
+        this.makeRoundedRectMesh(3.4, 3.4, 1.7), this.greyMat, new vec3(0, 0, 0.07))
+      this.forceOnTop(testBtn, 111); this.tint(testBtn, BUTTON_COL)
+    }
+    if (cfg.kind === "co") {
+      const coObj = global.scene.createSceneObject("CoText")
+      coObj.setParent(housing)
+      coObj.getTransform().setLocalPosition(new vec3(0, -2.6, 0.2))
+      const coT = this.addTextDirect(coObj, "CO", 70, this.navyMat, true)
+      ;(coT as unknown as { renderOrder: number }).renderOrder = 114
+    }
     // White focus ring around the centre LED.
-    const focusOuterR = 1.1
+    const focusOuterR = cfg.kind === "smoke" ? 1.9 : 1.1
     const focusThk    = 0.25
-    const focusRing = this.addMeshVisual(glowRing, "PuckFocusRing",
+    const focusRing = this.addMeshVisual(housing, "PuckFocusRing",
       this.makeRoundedRectRingMesh(focusOuterR * 2, focusOuterR * 2, focusOuterR, focusThk),
       this.whiteMat, new vec3(0, 0, 0.1))
     this.forceOnTop(focusRing, 112)
     // Navy LED dot at centre (stays as the centre accent).
-    const ledDot = this.addMeshVisual(glowRing, "PuckLED",
+    const ledDot = this.addMeshVisual(housing, "PuckLED",
       this.makeRoundedRectMesh(0.9, 0.9, 0.45), this.navyMat, new vec3(0, 0, 0.15))
     this.forceOnTop(ledDot, 113)
     // Primary dominant WHITE halo ring around the puck. Transparent middle.
-    const strokeOuterR = 6.0
+    // R2: halo sits 2 cm outside the housing so the object and its highlight read separately.
+    const strokeOuterR = 7.0
     const strokeThk    = 0.5
     const strokeRing = this.addMeshVisual(glowRing, "StrokeRing",
       this.makeRoundedRectRingMesh(strokeOuterR * 2, strokeOuterR * 2, strokeOuterR, strokeThk),
@@ -749,10 +881,10 @@ export class MoveInMark extends BaseScriptComponent {
     const instrEm     = HEADING_SIZE / 43.886   // ≈2.96 cm  (v3 bumped from BODY)
     const labelPadV   = CARD_PAD                // 3.2 cm vertical pad
     const labelLineGap = SPACE_MD               // 2.4 cm between context and instruction
-    const labelCardH  = labelPadV * 2 + contextEm + labelLineGap + instrEm
-    // v3 fix: tighter to the typical text width + 2*CARD_PAD so the label doesn't crowd the
-    // frame. Fits the longest expected instruction/context at BODY/HEADING size with padding.
-    const labelCardW  = 42
+    // R2: third line "Then pinch the marker to record the result." at BODY.
+    const hintGap     = SPACE_SM
+    const labelCardH  = labelPadV * 2 + contextEm + labelLineGap + instrEm + hintGap + contextEm
+    const labelCardW  = 54
     const labelY      = strokeOuterR + SPACE_LG + labelCardH / 2
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
@@ -766,7 +898,8 @@ export class MoveInMark extends BaseScriptComponent {
     // reads. Text3D children render after via higher renderOrder below.
     this.forceOnTop(labelBg, 118)
     const ctxY   = labelCardH / 2 - labelPadV - contextEm / 2
-    const instrY = -labelCardH / 2 + labelPadV + instrEm / 2
+    const instrY = ctxY - contextEm / 2 - labelLineGap - instrEm / 2
+    const hintY  = -labelCardH / 2 + labelPadV + contextEm / 2
     const contextObj = global.scene.createSceneObject("LabelContext")
     contextObj.setParent(label)
     contextObj.getTransform().setLocalPosition(new vec3(0, ctxY, 1.0))
@@ -777,6 +910,12 @@ export class MoveInMark extends BaseScriptComponent {
     instrObj.getTransform().setLocalPosition(new vec3(0, instrY, 1.0))
     const labelInstruction = this.addTextDirect(instrObj, "", HEADING_SIZE, this.whiteMat, true)
     ;(labelInstruction as unknown as { renderOrder: number }).renderOrder = 125
+    const hintObj = global.scene.createSceneObject("LabelHint")
+    hintObj.setParent(label)
+    hintObj.getTransform().setLocalPosition(new vec3(0, hintY, 1.0))
+    const labelHint = this.addTextDirect(hintObj, "Then pinch the marker to record the result.", BODY_SIZE, this.whiteMat, false)
+    this.softWhite(labelHint)
+    ;(labelHint as unknown as { renderOrder: number }).renderOrder = 125
     // v4: thin WHITE leader from label bottom-centre down to the TOP of the puck's centre
     // focus ring (i.e. passing through the halo ring) so the connector points at the test
     // point, not just at the outer halo.
@@ -789,28 +928,26 @@ export class MoveInMark extends BaseScriptComponent {
     void leader
     label.enabled = false
 
-    // Pins — small discs in front of the fixture
-    const pinZ = cfg.size.z * 0.5 + 2
-    const pinSize = new vec3(8, 1, 8)
-    const pinGreen = this.makeMesh(root, "PinGreen", this.discMesh, this.greenMat, new vec3(0, 0, pinZ), pinSize)
-    pinGreen.enabled = false
-    const pinRed = this.makeMesh(root, "PinRed", this.discMesh, this.redMat, new vec3(0, 0, pinZ), pinSize)
-    pinRed.enabled = false
-    // Stand the pin discs up so they face the viewer like a badge instead of lying flat.
-    pinGreen.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
-    pinRed.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
+    // R2 result marks: a 6.5 cm badge at the upper right of the housing, facing the user.
+    // OK = green with a check, issue = red with a bright rim and "!", not tested = grey "?". They stay on the fixture for the rest of the walkthrough.
+    const pinGreen = this.makeResultBadge(root, "PinGreen", this.greenMat, null, "✓")
+    const pinRed = this.makeResultBadge(root, "PinRed", this.redMat, BRIGHT_RED, "!")
+    const pinUntested = this.makeResultBadge(root, "PinUntested", this.greyMat, UNTESTED_COL, "?")
 
     return {
       cfg,
       root,
       interactable,
       glowRing,
+      housing,
       label,
       labelContext,
       labelInstruction,
       labelText: labelInstruction,  // legacy alias
       pinGreen,
       pinRed,
+      pinUntested,
+      labelHint,
       miniDotGreen: null as unknown as SceneObject,
       miniDotRed: null as unknown as SceneObject,
       worldPos: root.getTransform().getWorldPosition(),
@@ -987,7 +1124,8 @@ export class MoveInMark extends BaseScriptComponent {
   private makeButton(
     parent: SceneObject, name: string, label: string, pos: vec3, size: vec3,
     bgMat: Material, textMat: Material, textSize: number,
-    baseColor?: vec4, pressedColor?: vec4
+    baseColor?: vec4, pressedColor?: vec4,
+    outlineMat?: Material, outlineColor?: vec4
   ): ButtonHandle {
     const root = global.scene.createSceneObject(name)
     root.setParent(parent)
@@ -1000,6 +1138,14 @@ export class MoveInMark extends BaseScriptComponent {
     const fillMesh = this.makeRoundedRectMesh(size.x, size.y, fillR)
     const fill = this.addMeshVisual(root, "Fill", fillMesh, bgMat, new vec3(0, 0, 0))
     const fillVisual = fill.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (baseColor) fillVisual.mainPassOverrides = { baseColor: baseColor }
+    // R2: light outline so the button edge stays visible on the navy card.
+    if (outlineMat) {
+      const ring = this.addMeshVisual(root, "Outline",
+        this.makeRoundedRectRingMesh(size.x, size.y, fillR, 0.3, SECONDARY_SEGMENTS), outlineMat, new vec3(0, 0, 0.1))
+      const rv = ring.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+      if (outlineColor) rv.mainPassOverrides = { baseColor: outlineColor }
+    }
 
     // Label text child
     const labelObj = global.scene.createSceneObject("Label")
@@ -1104,12 +1250,14 @@ export class MoveInMark extends BaseScriptComponent {
     root.setParent(parent)
     root.getTransform().setLocalPosition(pos)
     const bg = this.addMeshVisual(root, "OkBg",
-      this.makeRoundedRectMesh(sizeCm, sizeCm, 0.5), this.navyMat, new vec3(0, 0, 0))
+      this.makeRoundedRectMesh(sizeCm, sizeCm, 0.5), this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(bg, 110)
+    this.tint(bg, OUTLINE_WHITE)
     const glyphObj = global.scene.createSceneObject("OkGlyph")
     glyphObj.setParent(root)
     glyphObj.getTransform().setLocalPosition(new vec3(0, -0.1, 0.1))
-    this.addTextDirect(glyphObj, "✓", Math.round(sizeCm * 45), this.whiteMat, true)
+    const okG = this.addTextDirect(glyphObj, "✓", Math.round(sizeCm * 45), this.navyMat, true)
+    ;(okG as unknown as { renderOrder: number }).renderOrder = 151
     return root
   }
 
@@ -1122,20 +1270,130 @@ export class MoveInMark extends BaseScriptComponent {
     const bg = this.addMeshVisual(root, "IssueBg",
       this.makeRoundedRectMesh(sizeCm, sizeCm, r), this.redMat, new vec3(0, 0, 0))
     this.forceOnTop(bg, 110)
+    // R2: bright rim so the problem accent reads on an additive display.
+    const rim = this.addMeshVisual(root, "IssueRim",
+      this.makeRoundedRectRingMesh(sizeCm, sizeCm, r, Math.max(0.2, sizeCm * 0.1)), this.redMat, new vec3(0, 0, 0.05))
+    this.forceOnTop(rim, 111)
+    this.tint(rim, BRIGHT_RED)
     const glyphObj = global.scene.createSceneObject("IssueGlyph")
     glyphObj.setParent(root)
     glyphObj.getTransform().setLocalPosition(new vec3(0, -0.1, 0.1))
-    this.addTextDirect(glyphObj, "!", Math.round(sizeCm * 42), this.whiteMat, true)
+    const isG = this.addTextDirect(glyphObj, "!", Math.round(sizeCm * 42), this.whiteMat, true)
+    ;(isG as unknown as { renderOrder: number }).renderOrder = 151
     return root
+  }
+
+  // R2: "not tested" mark: grey circle with a navy "?".
+  private makeUntestedMark(parent: SceneObject, pos: vec3, sizeCm: number = 2.0): SceneObject {
+    const root = global.scene.createSceneObject("UntestedMark")
+    root.setParent(parent)
+    root.getTransform().setLocalPosition(pos)
+    const bg = this.addMeshVisual(root, "UntestedBg",
+      this.makeRoundedRectMesh(sizeCm, sizeCm, sizeCm / 2), this.greyMat, new vec3(0, 0, 0))
+    this.forceOnTop(bg, 110)
+    this.tint(bg, UNTESTED_COL)
+    const glyphObj = global.scene.createSceneObject("UntestedGlyph")
+    glyphObj.setParent(root)
+    glyphObj.getTransform().setLocalPosition(new vec3(0, -0.1, 0.1))
+    const g = this.addTextDirect(glyphObj, "?", Math.round(sizeCm * 42), this.navyMat, true)
+    ;(g as unknown as { renderOrder: number }).renderOrder = 151
+    return root
+  }
+
+  // R2: result badge on a fixture (faces the user like the glow ring), drawn over the housing.
+  private makeResultBadge(root: SceneObject, name: string, mat: Material, rimColor: vec4 | null, glyph: string): SceneObject {
+    const badge = global.scene.createSceneObject(name)
+    badge.setParent(root)
+    // Sits at the upper right of the housing so the mark reads as beside the fixture.
+    badge.getTransform().setLocalPosition(new vec3(-6.5, 6.5, 3.6))
+    badge.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
+    const d = 6.5
+    const disc = this.addMeshVisual(badge, "BadgeDisc", this.makeRoundedRectMesh(d, d, d / 2), mat, new vec3(0, 0, 0))
+    this.forceOnTop(disc, 120)
+    if (rimColor && mat !== this.redMat) this.tint(disc, rimColor)
+    if (rimColor && mat === this.redMat) {
+      const rim = this.addMeshVisual(badge, "BadgeRim", this.makeRoundedRectRingMesh(d, d, d / 2, 0.6), this.redMat, new vec3(0, 0, 0.05))
+      this.forceOnTop(rim, 121)
+      this.tint(rim, BRIGHT_RED)
+    }
+    const gObj = global.scene.createSceneObject("BadgeGlyph")
+    gObj.setParent(badge)
+    gObj.getTransform().setLocalPosition(new vec3(0, -0.3, 0.2))
+    const g = this.addTextDirect(gObj, glyph, 245, glyph === "?" ? this.navyMat : this.whiteMat, true)
+    ;(g as unknown as { renderOrder: number }).renderOrder = 126
+    badge.enabled = false
+    return badge
+  }
+
+  // R2: tint a forced-on-top visual (keeps the depth flags forceOnTop set).
+  private tint(obj: SceneObject, col: vec4): void {
+    const v = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (!v) return
+    v.mainPassOverrides = { baseColor: col, depthTest: false, depthWrite: false }
+  }
+
+  // R2: softened bright white (about 88%) for body text on navy.
+  private softWhite(t: Text3D): void {
+    try {
+      (t as unknown as { mainPassOverrides: object }).mainPassOverrides = { baseColor: TEXT_WHITE }
+    } catch (e) { /* not supported on this visual; keeps full white */ }
+  }
+
+  // R2: wrapped, left-aligned text block of a fixed width and height, centred on its object.
+  private addWrappedText(obj: SceneObject, text: string, size: number, bold: boolean, widthCm: number, heightCm: number): Text3D {
+    const t = this.addTextDirect(obj, text, size, this.whiteMat, bold)
+    if (!bold) this.softWhite(t)
+    t.horizontalOverflow = HorizontalOverflow.Wrap
+    t.layoutRect = Rect.create(-widthCm / 2, widthCm / 2, -heightCm / 2, heightCm / 2)
+    t.horizontalAlignment = HorizontalAlignment.Left
+    t.verticalAlignment = VerticalAlignment.Top
+    return t
+  }
+
+  private findLabel(btn: ButtonHandle): Text3D | null {
+    const o = this.findDescendant(btn.root, "Label")
+    return o ? (o.getComponent("Component.Text3D") as Text3D) : null
+  }
+
+  // R2: chevron ">" pointing along +X, double-sided, in the XY plane.
+  private makeChevronMesh(sizeCm: number, thkCm: number): RenderMesh {
+    const builder = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal",   components: 3 },
+      { name: "texture0", components: 2 },
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+    const h = sizeCm / 2
+    const verts: number[] = []
+    const idx: number[] = []
+    const bar = (x0: number, y0: number, x1: number, y1: number) => {
+      const dx = x1 - x0, dy = y1 - y0
+      const len = Math.sqrt(dx * dx + dy * dy)
+      const nx = -dy / len * thkCm / 2, ny = dx / len * thkCm / 2
+      const b = verts.length / 8
+      verts.push(x0 + nx, y0 + ny, 0, 0, 0, 1, 0, 0)
+      verts.push(x0 - nx, y0 - ny, 0, 0, 0, 1, 0, 1)
+      verts.push(x1 - nx, y1 - ny, 0, 0, 0, 1, 1, 1)
+      verts.push(x1 + nx, y1 + ny, 0, 0, 0, 1, 1, 0)
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
+      idx.push(b, b + 2, b + 1, b, b + 3, b + 2)
+    }
+    const tip = h * 0.6 + thkCm * 0.45
+    bar(-h * 0.6, h, tip, -thkCm * 0.3)
+    bar(-h * 0.6, -h, tip, thkCm * 0.3)
+    builder.appendVerticesInterleaved(verts)
+    builder.appendIndices(idx)
+    builder.updateMesh()
+    return builder.getMesh()
   }
 
   // Thin light-grey (#D9DCE3) horizontal divider used between grid rows.
   private makeDivider(parent: SceneObject, pos: vec3, widthCm: number): SceneObject {
     const divider = this.addMeshVisual(parent, "Divider",
       this.makeRoundedRectMesh(widthCm, 0.15, 0.075), this.greyMat, pos)
-    const v = divider.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    if (v) v.mainPassOverrides = { baseColor: DIVIDER_COL }
     this.forceOnTop(divider, 105)
+    this.tint(divider, new vec4(0.55, 0.60, 0.72, 1))
     return divider
   }
 
@@ -1149,13 +1407,15 @@ export class MoveInMark extends BaseScriptComponent {
     const ringThk = 0.3   // v4: thinner outline to match the spec
     // final pass: 32 segments per corner so the ring has no visible angular transition.
     const ringMesh = this.makeRoundedRectRingMesh(size.x, size.y, BTN_RADIUS, ringThk, SECONDARY_SEGMENTS)
-    const ringObj = this.addMeshVisual(root, "SecondaryRing", ringMesh, this.navyMat, new vec3(0, 0, 0))
+    const ringObj = this.addMeshVisual(root, "SecondaryRing", ringMesh, this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(ringObj, 110)
     const ringVisual = ringObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    this.tint(ringObj, OUTLINE_WHITE)
     const labelObj = global.scene.createSceneObject("Label")
     labelObj.setParent(root)
     labelObj.getTransform().setLocalPosition(new vec3(0, 0, 0.5))
-    this.addTextDirect(labelObj, label, textSize, this.navyMat, true)
+    const secLabel = this.addTextDirect(labelObj, label, textSize, this.whiteMat, true)
+    this.softWhite(secLabel)
     const col = root.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
     shape.size = new vec3(size.x * 1.1, size.y * 1.1, 4)
@@ -1163,7 +1423,7 @@ export class MoveInMark extends BaseScriptComponent {
     const interactable = root.createComponent(Interactable.getTypeName()) as Interactable
     return {
       root, interactable, fill: ringVisual,
-      baseColor: NAVY_COL, pressedColor: NAVY_PRESSED,
+      baseColor: OUTLINE_WHITE, pressedColor: OUTLINE_PRESSED,
     }
   }
 
@@ -1184,7 +1444,9 @@ export class MoveInMark extends BaseScriptComponent {
   }
 
   private pressButton(btn: ButtonHandle, pressed: boolean): void {
-    btn.fill.mainPassOverrides = { baseColor: pressed ? btn.pressedColor : btn.baseColor }
+    const col = pressed ? btn.pressedColor : btn.baseColor
+    const forced = btn.fill.renderOrder >= 100
+    btn.fill.mainPassOverrides = forced ? { baseColor: col, depthTest: false, depthWrite: false } : { baseColor: col }
     const s = pressed ? BTN_PRESS_SCALE : 1
     btn.root.getTransform().setLocalScale(new vec3(s, s, s))
   }
@@ -1204,18 +1466,22 @@ export class MoveInMark extends BaseScriptComponent {
     this.state = "idle"
     this.currentIndex = -1
     this.results = new Array(FIXTURES.length).fill(null)
+    this.editIdx = -1
+    this.reviewIdx = -1
+    this.reportIssuePage = 0
+    this.reportFails = []
 
+    this.faceCardsToView()
     this.startCard.enabled = true
     this.worksProblemCard.enabled = false
     this.reasonsCard.enabled = false
+    this.editCard.enabled = false
     this.reportTable.enabled = false
     this.reportBullet.enabled = false
     this.floorChevron.enabled = false
-    // v2: hide the Reasons help text/extension on reset.
     this.setHelpVisible(false)
-    // v2: defensive — unselect any red reason row from a previous flow.
     for (const btn of this.reasonButtons) {
-      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: NAVY_COL }
+      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: LIGHT_NAVY }
     }
 
     for (const cp of this.checkpoints) {
@@ -1224,11 +1490,11 @@ export class MoveInMark extends BaseScriptComponent {
       cp.label.enabled = false
       cp.pinGreen.enabled = false
       cp.pinRed.enabled = false
+      cp.pinUntested.enabled = false
       cp.miniDotGreen.enabled = false
       cp.miniDotRed.enabled = false
     }
 
-    // Wire buttons every reset so repeated runs don't re-bind
     if (!this.wired) {
       this.wireButtons()
       this.wired = true
@@ -1239,12 +1505,18 @@ export class MoveInMark extends BaseScriptComponent {
     this.bindButton(this.startButton, () => this.onStartPressed())
     this.bindButton(this.worksButton, () => this.onWorksPressed())
     this.bindButton(this.problemButton, () => this.onProblemPressed())
+    this.bindButton(this.untestedButton, () => this.onUntestedPressed())
     for (let i = 0; i < this.reasonButtons.length; i++) {
       const idx = i
       this.bindButton(this.reasonButtons[i], () => this.onReasonPressed(idx))
     }
+    this.bindButton(this.reasonsBackButton, () => this.onBackPressed())
     this.bindButton(this.startOverButton, () => this.onStartOverPressed())
     this.bindButton(this.reasonsHelpButton, () => this.onHelpPressed())
+    this.bindButton(this.editButton, () => this.onEditPressed())
+    this.bindButton(this.keepButton, () => this.onKeepPressed())
+    this.bindButton(this.reportReviewButton, () => this.onReviewPressed())
+    this.bindButton(this.reportNextButton, () => this.onNextIssuePressed())
     for (let i = 0; i < this.checkpoints.length; i++) {
       const idx = i
       this.checkpoints[i].interactable.onTriggerEnd.add(() => this.onFixturePressed(idx))
@@ -1258,6 +1530,62 @@ export class MoveInMark extends BaseScriptComponent {
     btn.interactable.onTriggerEndOutside.add(() => this.pressButton(btn, false))
   }
 
+  // R2: turn the card pivot so cards open where the user is looking (yaw only, eye height
+  // unchanged). Falls back to the original straight-ahead placement without a camera.
+  private faceCardsToView(): void {
+    if (!this.cardPivot) return
+    if (!this.camObj) this.camObj = this.findRootByName("Camera Object")
+    const pt = this.cardPivot.getTransform()
+    if (!this.camObj) { pt.setLocalPosition(new vec3(0, 0, 0)); pt.setLocalRotation(quat.quatIdentity()); return }
+    const ct = this.camObj.getTransform()
+    const cp = ct.getWorldPosition()
+    const f = ct.getWorldRotation().multiplyVec3(new vec3(0, 0, -1))
+    const flat = Math.sqrt(f.x * f.x + f.z * f.z)
+    const yaw = flat < 1e-4 ? 0 : Math.atan2(-f.x, -f.z)
+    const rootY = this.sceneObject.getTransform().getWorldPosition().y
+    pt.setWorldPosition(new vec3(cp.x, rootY, cp.z))
+    pt.setWorldRotation(quat.angleAxis(yaw, vec3.up()))
+  }
+
+  // R2: direction cue. When the fixture the user should look at next is outside a small cone
+  // around the view centre, a chevron near the edge of the view points toward it.
+  private updateCue(): void {
+    // Fixture stand-ins stay visible, except while a card is open in front of the user. Their
+    // colliders are switched off at the same time so a fixture between the user and a card
+    // cannot take the pinch meant for a card button.
+    const cardOpen = this.worksProblemCard.enabled || this.reasonsCard.enabled ||
+      this.editCard.enabled || this.reportTable.enabled
+    for (let i = 0; i < this.checkpoints.length; i++) {
+      const cp = this.checkpoints[i]
+      if (cp.housing.enabled === cardOpen) {
+        cp.housing.enabled = !cardOpen
+        const col = cp.root.getComponent("Physics.ColliderComponent") as ColliderComponent
+        if (col) col.enabled = !cardOpen
+      }
+    }
+    let target = -1
+    if (this.state === "awaiting_tap") target = this.currentIndex
+    else if (this.state === "reviewing") target = this.reviewIdx
+    if (target < 0 || target >= this.checkpoints.length) { this.floorChevron.enabled = false; return }
+    if (!this.camObj) this.camObj = this.findRootByName("Camera Object")
+    if (!this.camObj) { this.floorChevron.enabled = false; return }
+    const ct = this.camObj.getTransform()
+    const cpos = ct.getWorldPosition()
+    const crot = ct.getWorldRotation()
+    const tpos = this.checkpoints[target].root.getTransform().getWorldPosition()
+    const local = crot.invert().multiplyVec3(tpos.sub(cpos))
+    const lateral = Math.sqrt(local.x * local.x + local.y * local.y)
+    const off = Math.atan2(lateral, -local.z)
+    if (off < 0.36) { this.floorChevron.enabled = false; return }
+    const a2 = Math.atan2(local.y, local.x)
+    const r = 12
+    const posLocal = new vec3(Math.cos(a2) * r, Math.sin(a2) * r, -70)
+    const tr = this.floorChevron.getTransform()
+    tr.setWorldPosition(cpos.add(crot.multiplyVec3(posLocal)))
+    tr.setWorldRotation(crot.multiply(quat.angleAxis(a2, new vec3(0, 0, 1))))
+    this.floorChevron.enabled = true
+  }
+
   private onStartPressed(): void {
     if (this.state !== "idle") return
     this.startCard.enabled = false
@@ -1266,28 +1594,35 @@ export class MoveInMark extends BaseScriptComponent {
     this.showCurrent()
   }
 
+  private refreshPin(i: number): void {
+    const cp = this.checkpoints[i]
+    const r = this.results[i]
+    cp.pinGreen.enabled = !!(r && r.ok)
+    cp.pinUntested.enabled = !!(r && r.untested)
+    cp.pinRed.enabled = !!(r && !r.ok && !r.untested)
+  }
+
   private showCurrent(): void {
     for (let i = 0; i < this.checkpoints.length; i++) {
       const cp = this.checkpoints[i]
       const isCurrent = i === this.currentIndex
-      // Only non-pinned fixtures can glow
       cp.glowRing.enabled = isCurrent && this.results[i] === null
       cp.label.enabled = isCurrent && this.results[i] === null
+      cp.labelHint.sceneObject.enabled = true
       if (isCurrent) {
         cp.labelContext.text = this.getContextLine(i)
         cp.labelInstruction.text = this.instructionFromCfg(cp.cfg)
       }
+      this.refreshPin(i)
     }
-    // Hide works/problem and reasons cards
     this.worksProblemCard.enabled = false
     this.reasonsCard.enabled = false
-    this.floorChevron.enabled = false
+    this.editCard.enabled = false
     this.state = "awaiting_tap"
   }
 
-  // Derives the one-line instruction shown on the Screen 2 label from a fixture config.
-  // For alarms, always "Press the test button"; otherwise, take the part after the "<Title>: "
-  // prefix of the legacy prompt and capitalise its first letter.
+  // One-line instruction on the fixture label. Alarms: "Press the test button"; otherwise the
+  // part of the prompt after "<Title>: ", capitalised.
   private instructionFromCfg(cfg: FixtureConfig): string {
     if (cfg.isAlarm) return "Press the test button"
     const colonIdx = cfg.prompt.indexOf(": ")
@@ -1297,131 +1632,147 @@ export class MoveInMark extends BaseScriptComponent {
     return rest.charAt(0).toUpperCase() + rest.substring(1)
   }
 
-  // Shared context string used on the glow label (and later on Screens 3/4): e.g.
-  // "Smoke alarm · Check 1 of 8" (U+00B7 middle dot — Atkinson Hyperlegible includes it).
-  // Report issue rows keep the plain " - " dash — only the Screen 2/3/4 context uses the dot.
+  // "Smoke alarm · Check 1 of 8" (U+00B7 middle dot).
   public getContextLine(i: number): string {
     if (i < 0 || i >= this.checkpoints.length) return ""
     return `${this.checkpoints[i].cfg.title} · Check ${i + 1} of 8`
   }
 
+  private activeIdx(): number { return this.editIdx >= 0 ? this.editIdx : this.currentIndex }
+
+  private describeResult(r: CheckResult | null): string {
+    if (!r) return "Not checked yet"
+    if (r.ok) return "Works"
+    if (r.untested) return "Couldn't test"
+    return r.reason ?? "Problem"
+  }
+
   private onFixturePressed(idx: number): void {
+    if (idx < 0 || idx >= this.checkpoints.length) return
+    const canEdit = this.state === "awaiting_tap" || this.state === "report" || this.state === "reviewing"
+    if (canEdit && this.results[idx] !== null && this.results[idx] !== undefined) {
+      this.openEditCard(idx)
+      return
+    }
     if (this.state !== "awaiting_tap") return
     if (idx !== this.currentIndex) return
+    this.openWorksProblem(idx)
+  }
+
+  private openWorksProblem(idx: number): void {
     const cp = this.checkpoints[idx]
-    // v2: cards sit at a fixed world position anchored to the main card distance; the top
-    // edge is shared with the Reasons card so the context+heading stay anchored across state.
     this.wpContext.text = this.getContextLine(idx)
-    this.wpHeading.text = cp.cfg.isAlarm ? "Did the alarm sound?" : "Did it pass?"
-    // v3 fix: header text x = card edge + CARD_PAD + SPACE_MD (matches Screen 4 row label x).
-    const headerTextXLocal = -CARD_W / 2 + CARD_PAD + SPACE_MD
-    this.leftAlignText(this.wpContext, headerTextXLocal)
-    this.leftAlignText(this.wpHeading, headerTextXLocal)
+    this.wpHeading.text = cp.cfg.question
+    this.leftAlignText(this.wpContext, -CARD_W / 2 + TEXT_X_OFFSET)
+    this.faceCardsToView()
     this.worksProblemCard.enabled = true
     cp.label.enabled = false
+    cp.glowRing.enabled = false
     this.state = "awaiting_works_problem"
   }
 
   private cardPositionNear(fixtureWorld: vec3): vec3 {
-    // Place the card between fixture and user, at a comfortable eye-level height.
     const flat = new vec3(fixtureWorld.x, 0, fixtureWorld.z)
     const dist = Math.sqrt(flat.x * flat.x + flat.z * flat.z)
     if (dist < 1) return new vec3(0, Math.min(Math.max(fixtureWorld.y, -40), 0), -80)
     const pull = 30
     const factor = (dist - pull) / dist
-    const px = flat.x * factor
-    const pz = flat.z * factor
-    // Clamp card world-y so floor-height ≈ 120..160 cm (camera eye assumed at y=0 ≙ 160 cm).
     let cy = fixtureWorld.y
     if (cy < -40) cy = -40
     if (cy > 0) cy = 0
-    return new vec3(px, cy, pz)
+    return new vec3(flat.x * factor, cy, flat.z * factor)
   }
 
   private onWorksPressed(): void {
     if (this.state !== "awaiting_works_problem") return
-    this.recordResult(true)
+    this.recordResult({ ok: true })
+  }
+
+  private onUntestedPressed(): void {
+    if (this.state !== "awaiting_works_problem") return
+    this.recordResult({ ok: false, untested: true })
   }
 
   private onProblemPressed(): void {
     if (this.state !== "awaiting_works_problem") return
-    const idx = this.currentIndex
+    const idx = this.activeIdx()
     const cp = this.checkpoints[idx]
     this.worksProblemCard.enabled = false
-    // Shared context line + heading; reasons populated per fixture.
     this.reasonsContext.text = this.getContextLine(idx)
     this.reasonsHeading.text = "What went wrong?"
-    // v3 fix: header text and row labels both land at card edge + CARD_PAD + SPACE_MD.
-    const headerTextXLocal = -CARD_W / 2 + CARD_PAD + SPACE_MD
+    const headerTextXLocal = -CARD_W / 2 + TEXT_X_OFFSET
     this.leftAlignText(this.reasonsContext, headerTextXLocal)
     this.leftAlignText(this.reasonsHeading, headerTextXLocal)
     for (let i = 0; i < 3; i++) this.reasonTexts[i].text = cp.cfg.reasons[i]
-    // Row inner padding: SPACE_MD inside the row (row is innerW_c wide, centred at 0 so its
-    // left edge sits at -innerW_c/2 = -CARD_W/2 + CARD_PAD; label x = row_left + SPACE_MD
-    // = -CARD_W/2 + CARD_PAD + SPACE_MD = header text x).
-    const rowLabelX = -CARD_W / 2 + CARD_PAD + SPACE_MD
-    for (const t of this.reasonTexts) this.leftAlignText(t, rowLabelX)
-    // Reset any previously-red selection to navy so the row looks unselected on re-entry.
+    for (const t of this.reasonTexts) this.leftAlignText(t, headerTextXLocal)
     for (const btn of this.reasonButtons) {
-      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: NAVY_COL }
+      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: LIGHT_NAVY }
     }
-    // Help & source is alarm-only; toggle hidden by default.
     this.reasonsHelpButton.root.enabled = cp.cfg.isAlarm
     this.setHelpVisible(false)
-    // Keep the hidden Toronto text populated for LEAF substring reads.
     this.torontoText.text = TORONTO_LINE
     this.reasonsCard.enabled = true
     this.state = "awaiting_reason"
   }
 
+  // R2: Back returns to Works / Problem for the same fixture and records nothing.
+  private onBackPressed(): void {
+    if (this.state !== "awaiting_reason") return
+    this.setHelpVisible(false)
+    this.reasonsCard.enabled = false
+    this.openWorksProblem(this.activeIdx())
+  }
+
   private onReasonPressed(reasonIdx: number): void {
     if (this.state !== "awaiting_reason") return
-    const idx = this.currentIndex
+    const idx = this.activeIdx()
     const reason = this.checkpoints[idx].cfg.reasons[reasonIdx]
-    // Mark the selected row red before the flow advances (keeps the 0.7 s advance delay).
     const btn = this.reasonButtons[reasonIdx]
     if (btn.fill) btn.fill.mainPassOverrides = { baseColor: RED_COL }
-    // Defensive: reset the other rows to navy in case any got mutated.
     for (let i = 0; i < this.reasonButtons.length; i++) {
       if (i !== reasonIdx && this.reasonButtons[i].fill) {
-        this.reasonButtons[i].fill.mainPassOverrides = { baseColor: NAVY_COL }
+        this.reasonButtons[i].fill.mainPassOverrides = { baseColor: LIGHT_NAVY }
       }
     }
     this.reasonsCard.enabled = false
-    this.recordResult(false, reason)
+    this.recordResult({ ok: false, reason })
   }
 
-  // v2: toggle the Toronto / 311 help text inside the Reasons card.
   private onHelpPressed(): void {
     if (this.state !== "awaiting_reason") return
     this.setHelpVisible(!this.reasonsHelpVisible)
   }
+
+  // R2: the help view replaces the reason rows while open, so the card keeps its size.
   private setHelpVisible(visible: boolean): void {
-    // The open help panel would fall below the display field of view, so lift the whole
-    // reasons card by the panel height while help is open.
-    const rt = this.reasonsCard.getTransform()
-    if (this.reasonsBaseY === null) this.reasonsBaseY = rt.getLocalPosition().y
-    const p = rt.getLocalPosition()
-    rt.setLocalPosition(new vec3(p.x, this.reasonsBaseY + (visible ? this.helpShiftCm : 0), p.z))
     this.reasonsHelpVisible = visible
+    if (this.reasonRows) this.reasonRows.enabled = !visible
     this.reasonsHelpExt.enabled = visible
     this.torontoText.sceneObject.enabled = visible
+    if (this.reasonsHelpLabel) {
+      this.reasonsHelpLabel.text = visible ? "Close help" : "Help & source"
+    }
   }
 
-  private recordResult(ok: boolean, reason?: string): void {
-    const idx = this.currentIndex
+  private recordResult(res: CheckResult): void {
+    const idx = this.activeIdx()
     if (idx < 0 || idx >= this.checkpoints.length) return
-    this.results[idx] = { ok, reason }
+    this.results[idx] = res
+    this.refreshPin(idx)
     const cp = this.checkpoints[idx]
-    cp.pinGreen.enabled = ok
-    cp.pinRed.enabled = !ok
     cp.glowRing.enabled = false
     cp.label.enabled = false
     this.worksProblemCard.enabled = false
-
-    // Advance after ~0.7s (meets "within about a second" and "within 2 seconds" criteria)
+    this.reasonsCard.enabled = false
     this.state = "advancing"
     const timer = this.createEvent("DelayedCallbackEvent")
+    if (this.editIdx >= 0) {
+      // Editing updates the existing record in place; no new check, no advance.
+      timer.bind(() => this.finishEdit())
+      timer.reset(0.5)
+      return
+    }
+    // Advance after ~0.7 s (meets "within 2 seconds").
     timer.bind(() => {
       const next = idx + 1
       if (next < this.checkpoints.length) {
@@ -1434,118 +1785,194 @@ export class MoveInMark extends BaseScriptComponent {
     timer.reset(0.7)
   }
 
-  private finish(): void {
-    this.state = "report"
-    let okCount = 0
-    let alarmFailed = false
-    const fails: { idx: number; title: string; reason: string }[] = []
-    for (let i = 0; i < this.checkpoints.length; i++) {
-      const r = this.results[i]
-      const cp = this.checkpoints[i]
-      cp.miniDotGreen.enabled = !!(r && r.ok)
-      cp.miniDotRed.enabled = !!(r && !r.ok)
-      if (r && r.ok) okCount++
-      if (r && !r.ok) {
-        fails.push({ idx: i, title: cp.cfg.title, reason: r.reason ?? "" })
-        if (cp.cfg.isAlarm) alarmFailed = true
-      }
-    }
-    const failCount = fails.length
-    const okWord = okCount === 1 ? "check" : "checks"
+  // R2: pinching a fixture that already has a result opens its record.
+  private openEditCard(idx: number): void {
+    this.editReturn = (this.state === "report" || this.state === "reviewing") ? "report" : "walk"
+    this.editIdx = idx
+    this.reportTable.enabled = false
+    this.worksProblemCard.enabled = false
+    this.reasonsCard.enabled = false
+    for (const cp of this.checkpoints) cp.label.enabled = false
+    this.editContext.text = this.getContextLine(idx)
+    this.editHeading.text = "Recorded: " + this.describeResult(this.results[idx])
+    this.leftAlignText(this.editContext, -CARD_W / 2 + TEXT_X_OFFSET)
+    this.faceCardsToView()
+    this.editCard.enabled = true
+    this.state = "awaiting_edit_choice"
+  }
 
-    // --- Header stays constant.
-    this.reportText.text = "Move-In Report"
+  private onEditPressed(): void {
+    if (this.state !== "awaiting_edit_choice") return
+    this.editCard.enabled = false
+    this.openWorksProblem(this.editIdx)
+  }
 
-    // --- Issue count line.
-    const issueCountText = failCount === 0
-      ? "No issues found"
-      : (failCount === 1 ? "1 issue found" : `${failCount} issues found`)
-    this.reportIssueCount.text = issueCountText
+  private onKeepPressed(): void {
+    if (this.state !== "awaiting_edit_choice") return
+    this.editCard.enabled = false
+    this.finishEdit()
+  }
 
-    // --- Issue rows: enable one row per failure, left-aligned text = "Title - Reason".
+  private finishEdit(): void {
+    const ret = this.editReturn
+    const idx = this.editIdx
+    this.editIdx = -1
+    this.reviewIdx = -1
+    if (idx >= 0) this.checkpoints[idx].glowRing.enabled = false
+    if (ret === "report") this.finish()
+    else this.showCurrent()
+  }
+
+  // R2: Review issue closes the report, points the user back to the fixture with the issue
+  // shown in the report, highlights its mark and labels it "<Fixture> · <Reason>".
+  private onReviewPressed(): void {
+    if (this.state !== "report" || this.reportFails.length === 0) return
+    const f = this.reportFails[Math.min(this.reportIssuePage, this.reportFails.length - 1)]
+    this.reviewIdx = f.idx
+    this.reportTable.enabled = false
+    const cp = this.checkpoints[f.idx]
+    cp.glowRing.enabled = true
+    cp.labelContext.text = `${f.title} · ${f.reason}`
+    cp.labelInstruction.text = "Pinch it to review"
+    cp.labelHint.sceneObject.enabled = false
+    cp.label.enabled = true
+    this.state = "reviewing"
+  }
+
+  private onNextIssuePressed(): void {
+    if (this.state !== "report" || this.reportFails.length < 2) return
+    this.reportIssuePage = (this.reportIssuePage + 1) % this.reportFails.length
+    this.showReportIssue()
+  }
+
+  private showReportIssue(): void {
+    const n = this.reportFails.length
     for (let i = 0; i < this.reportIssueRows.length; i++) {
       const row = this.reportIssueRows[i]
-      if (i < fails.length) {
-        row.text.text = `${fails[i].title} - ${fails[i].reason}`
+      if (i === 0 && n > 0) {
+        const f = this.reportFails[this.reportIssuePage]
+        row.text.text = `${f.title} · ${f.reason}`
         row.row.enabled = true
+        this.leftAlignText(row.text, -CARD_W / 2 + TEXT_X_OFFSET + 2.4 + SPACE_SM)
       } else {
         row.text.text = ""
         row.row.enabled = false
       }
     }
+    const shown = n > 0 ? this.reportFails[this.reportIssuePage].idx : -1
+    for (let i = 0; i < this.reportCellHighlights.length; i++) {
+      this.reportCellHighlights[i].enabled = n > 1 && i === shown
+    }
+    const nextLabel = this.findLabel(this.reportNextButton)
+    if (nextLabel) nextLabel.text = n > 1 ? `Next ${this.reportIssuePage + 1}/${n}` : "Next"
+  }
 
-    // --- Status row: "N of 8 checks marked OK" (navy regular). Hide the navy check if ALL
-    //     checks failed (unlikely but possible).
-    this.reportStatus.text = `${okCount} of ${FIXTURES.length} ${okWord} marked OK`
-    this.reportStatusCheck.enabled = okCount > 0
+  private finish(): void {
+    this.state = "report"
+    this.editIdx = -1
+    this.reviewIdx = -1
+    let okCount = 0
+    let untestedCount = 0
+    let alarmFailed = false
+    const fails: { idx: number; title: string; reason: string }[] = []
+    for (let i = 0; i < this.checkpoints.length; i++) {
+      const r = this.results[i]
+      const cp = this.checkpoints[i]
+      cp.glowRing.enabled = false
+      cp.label.enabled = false
+      cp.labelHint.sceneObject.enabled = true
+      this.refreshPin(i)
+      const isIssue = !!(r && !r.ok && !r.untested)
+      cp.miniDotGreen.enabled = !!(r && r.ok)
+      cp.miniDotRed.enabled = isIssue
+      if (r && r.ok) okCount++
+      if (r && r.untested) untestedCount++
+      if (isIssue) {
+        fails.push({ idx: i, title: cp.cfg.title, reason: (r as CheckResult).reason ?? "" })
+        if (cp.cfg.isAlarm) alarmFailed = true
+      }
+    }
+    const failCount = fails.length
+    this.reportFails = fails
+    if (this.reportIssuePage >= failCount) this.reportIssuePage = 0
+    const okWord = okCount === 1 ? "check" : "checks"
 
-    // --- Results grid: 8 cells, one per fixture. Navy OK square (with check) or red issue
-    //     mark (with "!") + fixture title. v4 fix: label is always WHITE on the navy panel —
-    //     the mark colour (navy-with-check vs red-with-!) carries the OK/issue meaning.
+    this.reportText.text = "Move-In Report"
+    this.reportIssueCount.text = failCount === 0
+      ? "No issues recorded"
+      : (failCount === 1 ? "1 issue recorded" : `${failCount} issues recorded`)
+    this.reportNextButton.root.enabled = failCount > 1
+    this.showReportIssue()
+
+    this.reportStatus.text = untestedCount === 0
+      ? `${okCount} of ${FIXTURES.length} ${okWord} marked OK`
+      : `${okCount} of ${FIXTURES.length} marked OK · ${untestedCount} not tested`
+    this.reportStatusCheck.enabled = false
+
     for (let i = 0; i < this.reportGridCells.length && i < this.checkpoints.length; i++) {
       const cell = this.reportGridCells[i]
       const r = this.results[i]
-      const isIssue = !!(r && !r.ok)
-      cell.okMark.enabled = !isIssue
+      const untested = !!(r && r.untested)
+      const isIssue = !!(r && !r.ok && !untested)
+      cell.okMark.enabled = !!(r && r.ok)
       cell.issueMark.enabled = isIssue
+      this.reportCellUntested[i].enabled = untested
       cell.text.text = this.checkpoints[i].cfg.title
     }
 
-    // --- Toronto note: compact, only when an alarm failed. v3 fix: two separate Text3D
-    // lines, each left-aligned at the card inset via leftAlignText. The legacy reportToronto
-    // field holds the joined string so LEAF substring checks still find "Toronto" and "311".
     if (alarmFailed) {
       this.reportToronto.text = TORONTO_LINE
       for (let i = 0; i < this.reportTorontoLines.length; i++) {
         const t = this.reportTorontoLines[i]
         t.text = TORONTO_LINES[i] ?? ""
         t.sceneObject.enabled = true
-        // v4 fix: left-align each footer line at TEXT_X (not CARD_PAD) so it matches the
-        // header, "1 issue found", status, and all other left-aligned text on this card.
-        this.leftAlignText(t, -CARD_W / 2 + CARD_PAD + SPACE_MD)
+        this.leftAlignText(t, -CARD_W / 2 + TEXT_X_OFFSET)
       }
     } else {
+      // No alarm issue: one plain next-step line instead of the alarm guidance.
       this.reportToronto.text = ""
-      for (const t of this.reportTorontoLines) {
-        t.text = ""
-        t.sceneObject.enabled = false
+      const note = failCount === 0
+        ? "Start over to check another home."
+        : (failCount === 1 ? "Tell your landlord about the recorded issue." : "Tell your landlord about the recorded issues.")
+      for (let i = 0; i < this.reportTorontoLines.length; i++) {
+        const t = this.reportTorontoLines[i]
+        t.text = i === 0 ? note : ""
+        t.sceneObject.enabled = i === 0
+        if (i === 0) this.leftAlignText(t, -CARD_W / 2 + TEXT_X_OFFSET)
       }
     }
 
-    // --- Hidden LEAF-only strings (used by getReportSummary.text substring assertions).
+    // Review issue only when there is an issue; Start over centres when it is alone.
+    const innerW = CARD_W - 2 * CARD_PAD
+    const bottomW = (innerW - SPACE_MD) / 2
+    this.reportReviewButton.root.enabled = failCount > 0
+    const sot = this.reportStartOver.root.getTransform()
+    const sp = sot.getLocalPosition()
+    const soX = failCount > 0 ? (-innerW / 2 + bottomW + SPACE_MD + bottomW / 2) : 0
+    sot.setLocalPosition(new vec3(soX, sp.y, sp.z))
+
+    // Hidden LEAF-only strings.
     this.reportBody.text = fails.length === 0
       ? "All 8 checks passed."
       : fails.map(f => `${f.title}: ${f.reason}`).join("\n")
     for (let i = 0; i < this.reportItemTexts.length; i++) {
-      this.reportItemTexts[i].text = i < fails.length
-        ? `${fails[i].title}: ${fails[i].reason}`
-        : ""
+      this.reportItemTexts[i].text = i < fails.length ? `${fails[i].title}: ${fails[i].reason}` : ""
     }
     this.reportBullet.enabled = false
 
-    // Left-align variable-width Text3Ds now that content is set. v4 fix: anchor to TEXT_X
-    // (card_left + CARD_PAD + SPACE_MD) so every left-aligned text on this card shares the
-    // exact x used by the mark/text build positions above. The status line sits at TEXT_X
-    // too — there is no OK mark beside it; the navy panel below carries the OK meaning.
-    const halfW = CARD_W / 2
-    const leftX = -halfW + CARD_PAD + SPACE_MD   // TEXT_X
-    const innerW = CARD_W - 2 * CARD_PAD
+    const leftX = -CARD_W / 2 + TEXT_X_OFFSET
     const colW = innerW / 2
-    const markSize = 3.6
-    const issueMarkSz = 2.4
-    const gridMarkSz = 2.0
-    this.leftAlignText(this.reportText, leftX + markSize + SPACE_SM)
+    this.leftAlignText(this.reportText, leftX + 3.6 + SPACE_SM)
     this.leftAlignText(this.reportIssueCount, leftX)
-    for (const row of this.reportIssueRows) {
-      if (row.row.enabled) this.leftAlignText(row.text, leftX + issueMarkSz + SPACE_SM)
-    }
     this.leftAlignText(this.reportStatus, leftX)
     for (const cell of this.reportGridCells) {
-      this.leftAlignText(cell.text, -colW / 2 + SPACE_SM + gridMarkSz + SPACE_SM)
+      this.leftAlignText(cell.text, -colW / 2 + SPACE_SM + 2.0 + SPACE_SM)
     }
-    // Toronto uses layoutRect centred at x=0; measurement left-align would push it off-screen,
-    // so it stays with its natural horizontal centring inside the layoutRect.
 
+    this.worksProblemCard.enabled = false
+    this.reasonsCard.enabled = false
+    this.editCard.enabled = false
+    this.faceCardsToView()
     this.reportTable.enabled = true
     this.miniRoom.enabled = false
     this.floorChevron.enabled = false
@@ -1561,7 +1988,19 @@ export class MoveInMark extends BaseScriptComponent {
   // without needing precise world positions.
   public getState(): FlowState { return this.state }
   public getCurrentIndex(): number { return this.currentIndex }
-  public getResults(): (null | { ok: boolean; reason?: string })[] { return this.results.slice() }
+  public getResults(): (null | CheckResult)[] { return this.results.slice() }
+  public isPinUntested(i: number): boolean { return !!this.checkpoints[i] && this.checkpoints[i].pinUntested.enabled }
+  public isEditCardOpen(): boolean { return this.editCard.enabled }
+  public getEditHeading(): string { return this.editHeading.text }
+  public getReportIssueCountText(): string { return this.reportIssueCount.text }
+  public getReportStatusText(): string { return this.reportStatus.text }
+  public getReportIssueRowText(): string { return this.reportIssueRows[0].row.enabled ? this.reportIssueRows[0].text.text : "" }
+  public isReviewButtonVisible(): boolean { return this.reportReviewButton.root.enabled }
+  public isNextIssueVisible(): boolean { return this.reportNextButton.root.enabled }
+  public getReviewIndex(): number { return this.reviewIdx }
+  public getFixtureLabelContext(i: number): string { return this.checkpoints[i].label.enabled ? this.checkpoints[i].labelContext.text : "" }
+  public getWorksProblemHeading(): string { return this.wpHeading.text }
+  public getReasonRowsVisible(): boolean { return this.reasonRows.enabled }
   public isFixtureGlowing(i: number): boolean { return !!this.checkpoints[i] && this.checkpoints[i].glowRing.enabled }
   public isPinGreen(i: number): boolean { return !!this.checkpoints[i] && this.checkpoints[i].pinGreen.enabled }
   public isPinRed(i: number): boolean { return !!this.checkpoints[i] && this.checkpoints[i].pinRed.enabled }
@@ -1573,14 +2012,18 @@ export class MoveInMark extends BaseScriptComponent {
       case "report": return this.reportTable.enabled
     }
   }
-  public getReportSummary(): { okCount: number; failCount: number; text: string } {
-    let ok = 0, fail = 0
-    for (const r of this.results) { if (r && r.ok) ok++; else if (r && !r.ok) fail++ }
+  public getReportSummary(): { okCount: number; failCount: number; untestedCount: number; text: string } {
+    let ok = 0, fail = 0, untested = 0
+    for (const r of this.results) {
+      if (r && r.ok) ok++
+      else if (r && r.untested) untested++
+      else if (r && !r.ok) fail++
+    }
     const header = this.reportText ? this.reportText.text : ""
     const status = this.reportStatus ? this.reportStatus.text : ""
     const body = this.reportBody ? this.reportBody.text : ""
     const items = this.reportItemTexts.map(t => t ? t.text : "").filter(s => s.length > 0).join("\n")
-    return { okCount: ok, failCount: fail, text: `${header}\n${status}\n${body}\n${items}` }
+    return { okCount: ok, failCount: fail, untestedCount: untested, text: `${header}\n${status}\n${body}\n${items}` }
   }
   public getWorksProblemWorldY(): number { return this.worksProblemCard.getTransform().getWorldPosition().y }
   public getWorksProblemDistanceTo(i: number): number {
@@ -1653,6 +2096,20 @@ export class MoveInMark extends BaseScriptComponent {
       const r0 = FIXTURES[idx].radiusCm
       return { pos: new vec3(0, fy0 + 10, -r0 + 110), look: new vec3(0, fy0 + 10, -r0 - 100) }
     }
+  }
+
+  private setCapturePose(pos: vec3, look: vec3): void {
+    const camObj = this.findRootByName("Camera Object")
+    if (!camObj) return
+    const dt = camObj.getComponent("Component.DeviceTracking") as unknown as { enabled: boolean } | null
+    if (dt) { dt.enabled = false }
+    const d = look.sub(pos)
+    const len = Math.max(1e-6, d.length)
+    const qYaw = quat.angleAxis(Math.atan2(-d.x, -d.z), new vec3(0, 1, 0))
+    const qPitch = quat.angleAxis(Math.asin(d.y / len), new vec3(1, 0, 0))
+    const tr = camObj.getTransform()
+    tr.setLocalPosition(pos)
+    tr.setLocalRotation(qYaw.multiply(qPitch))
   }
 
   private setDemoCamera(pos: vec3, look: vec3, duration: number): void {
@@ -1822,6 +2279,12 @@ export class MoveInMark extends BaseScriptComponent {
   public simulatePinchReason(i: number): void { this.onReasonPressed(i) }
   public simulatePinchStartOver(): void { this.onStartOverPressed() }
   public simulatePinchHelp(): void { this.onHelpPressed() }
+  public simulatePinchUntested(): void { this.onUntestedPressed() }
+  public simulatePinchBack(): void { this.onBackPressed() }
+  public simulatePinchEdit(): void { this.onEditPressed() }
+  public simulatePinchKeep(): void { this.onKeepPressed() }
+  public simulatePinchReview(): void { this.onReviewPressed() }
+  public simulatePinchNextIssue(): void { this.onNextIssuePressed() }
   // Force-reset for test isolation — bypasses the state==="report" guard.
   public simulateReset(): void { this.resetFlow() }
   public getFixtureCount(): number { return this.checkpoints.length }

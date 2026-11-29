@@ -1,0 +1,59 @@
+Move-In Mark LEAF results, run from the LEAF panel in Lens Studio 5.25.0 (Interactive Preview, Spectacles, Sunlit Room)
+Run started 2026-11-29 11:22 America/Toronto. Log lines copied from the Lens Studio log.
+Tested code: Assets/Scripts/MoveInMark.ts, LeafIndex.ts and scenarios C1 to C7 as committed with this file.
+
+=== C1 ===
+11:22:52.516 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:22:52.517 [LeafPlugin][PluginViewModel] Running scenario: C1_StartGlowsFirstFixture
+11:22:52.613 [DefaultLeafScenarioManager] [  0.000s]RUNS: C1_StartGlowsFirstFixture with args: []
+11:22:54.310 [DefaultLeafScenarioManager] [  1.699s]PASSED: C1_StartGlowsFirstFixture
+11:22:54.311 [DefaultLeafScenarioManager] [  1.700s][C1_StartGlowsFirstFixture] PASSED
+11:22:54.311 [LeafPlugin][PluginViewModel] ✅ Scenario C1_StartGlowsFirstFixture completed successfully.
+
+=== C2 ===
+11:23:05.276 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:23:05.278 [LeafPlugin][PluginViewModel] Running scenario: C2_WorksProblemCardPlacement
+11:23:05.370 [DefaultLeafScenarioManager] [  0.000s]RUNS: C2_WorksProblemCardPlacement with args: []
+11:23:07.345 [DefaultLeafScenarioManager] [  1.979s]PASSED: C2_WorksProblemCardPlacement
+11:23:07.345 [DefaultLeafScenarioManager] [  1.979s][C2_WorksProblemCardPlacement] PASSED
+11:23:07.345 [LeafPlugin][PluginViewModel] ✅ Scenario C2_WorksProblemCardPlacement completed successfully.
+
+=== C3 ===
+11:23:17.784 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:23:17.786 [LeafPlugin][PluginViewModel] Running scenario: C3_WorksAdvancesWithin2s
+11:23:17.906 [DefaultLeafScenarioManager] [  0.001s]RUNS: C3_WorksAdvancesWithin2s with args: []
+11:23:20.554 [DefaultLeafScenarioManager] [  2.671s]PASSED: C3_WorksAdvancesWithin2s
+11:23:20.554 [DefaultLeafScenarioManager] [  2.671s][C3_WorksAdvancesWithin2s] PASSED
+11:23:20.554 [LeafPlugin][PluginViewModel] ✅ Scenario C3_WorksAdvancesWithin2s completed successfully.
+
+=== C4 ===
+11:23:30.534 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:23:30.536 [LeafPlugin][PluginViewModel] Running scenario: C4_ProblemReasonsAndToronto
+11:23:30.660 [DefaultLeafScenarioManager] [  0.001s]RUNS: C4_ProblemReasonsAndToronto with args: []
+11:23:34.379 [DefaultLeafScenarioManager] [  3.722s]PASSED: C4_ProblemReasonsAndToronto
+11:23:34.379 [DefaultLeafScenarioManager] [  3.722s][C4_ProblemReasonsAndToronto] PASSED
+11:23:34.380 [LeafPlugin][PluginViewModel] ✅ Scenario C4_ProblemReasonsAndToronto completed successfully.
+
+=== C5 ===
+11:23:44.683 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:23:44.684 [LeafPlugin][PluginViewModel] Running scenario: C5_ReportAndStartOver
+11:23:44.788 [DefaultLeafScenarioManager] [  0.000s]RUNS: C5_ReportAndStartOver with args: []
+11:23:54.823 [DefaultLeafScenarioManager] [ 10.036s]PASSED: C5_ReportAndStartOver
+11:23:54.824 [DefaultLeafScenarioManager] [ 10.036s][C5_ReportAndStartOver] PASSED
+11:23:54.824 [LeafPlugin][PluginViewModel] ✅ Scenario C5_ReportAndStartOver completed successfully.
+
+=== C6 ===
+11:24:05.159 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:24:05.160 [LeafPlugin][PluginViewModel] Running scenario: C6_EdgeCases
+11:24:05.279 [DefaultLeafScenarioManager] [  0.000s]RUNS: C6_EdgeCases with args: []
+11:24:32.829 [DefaultLeafScenarioManager] [ 27.551s]PASSED: C6_EdgeCases
+11:24:32.830 [DefaultLeafScenarioManager] [ 27.551s][C6_EdgeCases] PASSED
+11:24:32.830 [LeafPlugin][PluginViewModel] ✅ Scenario C6_EdgeCases completed successfully.
+
+=== C7 ===
+11:24:43.908 [LeafPlugin][PluginViewModel] Loaded 7 scenario(s) from preview.
+11:24:43.909 [LeafPlugin][PluginViewModel] Running scenario: C7_BackUntestedEditReview
+11:24:43.998 [DefaultLeafScenarioManager] [  0.001s]RUNS: C7_BackUntestedEditReview with args: []
+11:24:58.139 [DefaultLeafScenarioManager] [ 14.142s]PASSED: C7_BackUntestedEditReview
+11:24:58.140 [DefaultLeafScenarioManager] [ 14.143s][C7_BackUntestedEditReview] PASSED
+11:24:58.140 [LeafPlugin][PluginViewModel] ✅ Scenario C7_BackUntestedEditReview completed successfully.
