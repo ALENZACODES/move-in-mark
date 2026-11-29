@@ -29,6 +29,11 @@ const FIXTURES: FixtureConfig[] = [
 ]
 
 const TORONTO_LINE = "Toronto: landlords must keep smoke and CO alarms working. Call 311. Source: toronto.ca"
+// v3 fix: hand-split at a word boundary so each half fits innerW at BODY size on Screen 5.
+const TORONTO_LINES: [string, string] = [
+  "Toronto: landlords must keep smoke and CO",
+  "alarms working. Call 311. Source: toronto.ca",
+]
 
 // REDESIGN v2 shared spec: calibrated from a 636x1024 portrait capture at z=-110 where
 // ~10 px = 1 cm. TITLE 180 measured ~60 px tall before, so each size unit is ~0.333 px.
@@ -60,8 +65,8 @@ const ROW_GAP       = SPACE_SM  // legacy alias used by screens 2..4
 // so the legacy reportItemTexts pool can still receive a sane default local position.
 const REPORT_FIRST_LINE_Y = -3.0
 
-// Light grey divider colour (#D9DCE3) applied via mainPassOverrides on the shared greyMat.
-const DIVIDER_COL = new vec4(0.851, 0.863, 0.890, 1)
+// Light grey divider colour (#ECEEF2) applied via mainPassOverrides on the shared greyMat.
+const DIVIDER_COL = new vec4(0.925, 0.933, 0.949, 1)
 // Alarm puck colour (#E6E8EE) applied via mainPassOverrides on the shared greyMat.
 const PUCK_COL    = new vec4(0.902, 0.910, 0.933, 1)
 
@@ -172,7 +177,8 @@ export class MoveInMark extends BaseScriptComponent {
     text: Text3D
     divider: SceneObject
   }[] = []                                   // 8 cells in a 2x4 grid
-  private reportToronto!: Text3D             // compact Toronto note
+  private reportToronto!: Text3D             // compact Toronto note (joined for LEAF)
+  private reportTorontoLines: Text3D[] = []  // v3 fix: two left-aligned lines for the Toronto note
   private reportStartOver!: ButtonHandle     // secondary (navy outline + navy label)
 
   onAwake(): void {
@@ -238,38 +244,43 @@ export class MoveInMark extends BaseScriptComponent {
     this.addMeshVisual(this.startCard, "StartBg",
       this.makeRoundedRectMesh(CARD_W, START_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
     const startLeftX = -CARD_W / 2 + CARD_PAD
-    // Header: alarm mark + heading on the same baseline.
     const startMarkSz = 3.6
+    // v3 navy header band holding the alarm mark + heading. Top rounded to CARD_RADIUS, square
+    // bottom. Height = CARD_PAD + max(mark, heading em) + SPACE_MD.
+    const startBandH = CARD_PAD + startMarkSz + SPACE_MD
+    const startBandCy = START_H / 2 - startBandH / 2
+    this.addMeshVisual(this.startCard, "StartHeaderBand",
+      this.makeTopRoundedRectMesh(CARD_W, startBandH, CARD_RADIUS),
+      this.navyMat, new vec3(0, startBandCy, 0.05))
     const startHeaderY = START_H / 2 - CARD_PAD - startMarkSz / 2
-    this.makeAlarmMark(this.startCard, new vec3(startLeftX + startMarkSz / 2, startHeaderY, 1.0), startMarkSz)
+    this.makeAlarmMark(this.startCard, new vec3(startLeftX + startMarkSz / 2, startHeaderY, 1.0), startMarkSz, true)
     const startHeadingObj = global.scene.createSceneObject("StartHeading")
     startHeadingObj.setParent(this.startCard)
     startHeadingObj.getTransform().setLocalPosition(
       new vec3(startLeftX + startMarkSz + SPACE_SM, startHeaderY, 1.0))
-    const startHeadingText = this.addTextDirect(startHeadingObj, "Move-In Mark", HEADING_SIZE, this.navyMat, true)
-    // Purpose line.
+    const startHeadingText = this.addTextDirect(startHeadingObj, "Move-In Mark", HEADING_SIZE, this.whiteMat, true)
+    // Purpose line BELOW the band stays navy on white.
     const startBodyEm = BODY_SIZE / 43.886
-    const startCtxEm  = CONTEXT_SIZE / 43.886
-    const startPurposeY = startHeaderY - startMarkSz / 2 - SPACE_MD - startBodyEm / 2
+    const startBandBottomY = START_H / 2 - startBandH
+    const startPurposeY = startBandBottomY - SPACE_MD - startBodyEm / 2
     const startPurposeObj = global.scene.createSceneObject("StartPurpose")
     startPurposeObj.setParent(this.startCard)
     startPurposeObj.getTransform().setLocalPosition(new vec3(startLeftX, startPurposeY, 1.0))
     const startPurposeText = this.addTextDirect(
       startPurposeObj, "Check alarms, locks, taps + more", BODY_SIZE, this.navyMat, true)
-    // Count line.
-    const startCountY = startPurposeY - startBodyEm / 2 - SPACE_SM - startCtxEm / 2
+    // Count line in BODY Regular (v3 polish bumped from CONTEXT).
+    const startCountY = startPurposeY - startBodyEm / 2 - SPACE_SM - startBodyEm / 2
     const startCountObj = global.scene.createSceneObject("StartCount")
     startCountObj.setParent(this.startCard)
     startCountObj.getTransform().setLocalPosition(new vec3(startLeftX, startCountY, 1.0))
     const startCountText = this.addTextDirect(
-      startCountObj, "8 move-in checks", CONTEXT_SIZE, this.navyMat, false)
+      startCountObj, "8 move-in checks", BODY_SIZE, this.navyMat, false)
     // Primary "Start checks" button — full inner width, BTN_HEIGHT, BTN_RADIUS.
     const startInnerW = CARD_W - 2 * CARD_PAD
     const startBtnY   = -START_H / 2 + CARD_PAD + BTN_HEIGHT / 2
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start checks",
       new vec3(0, startBtnY, 1.0), new vec3(startInnerW, BTN_HEIGHT, 1),
       this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
-    // Left-align the heading, purpose and count after the next frame measures their widths.
     this.leftAlignText(startHeadingText, startLeftX + startMarkSz + SPACE_SM)
     this.leftAlignText(startPurposeText, startLeftX)
     this.leftAlignText(startCountText, startLeftX)
@@ -279,10 +290,14 @@ export class MoveInMark extends BaseScriptComponent {
     // same z=-110 as the Report card and share the same top-edge world Y (TOP_Y_V2) so the
     // context + heading render at the same pixel position across the state change.
     const TOP_Y_V2 = 14
-    const WP_H  = 22
-    const RSN_H = 46
+    // v3 fix: cards grow so SPACE_LG sits between band and buttons/rows and CARD_PAD below.
+    const WP_H  = 25
+    const RSN_H = 48
     const innerW_c = CARD_W - 2 * CARD_PAD
     const leftX_c  = -CARD_W / 2 + CARD_PAD
+    // v3 fix: header context + heading move to leftX_c + SPACE_MD so they line up with the
+    // row labels on Screen 4 (rows have SPACE_MD inner padding).
+    const headerTextX = leftX_c + SPACE_MD
 
     // Screen 3 card centre so its TOP sits at TOP_Y_V2.
     this.worksProblemCard = global.scene.createSceneObject("WorksProblemCard")
@@ -290,24 +305,30 @@ export class MoveInMark extends BaseScriptComponent {
     this.worksProblemCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - WP_H / 2, -110))
     this.addMeshVisual(this.worksProblemCard, "WPBg",
       this.makeRoundedRectMesh(CARD_W, WP_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
-    // Shared header area (same card-local Y on Screen 3 and Screen 4).
-    const ctxEm  = CONTEXT_SIZE / 43.886      // ≈1.6 cm
-    const headEm = HEADING_SIZE / 43.886      // ≈2.96 cm
+    // v3 navy header band containing context + heading (white text).
+    const ctxEm  = CONTEXT_SIZE / 43.886
+    const headEm = HEADING_SIZE / 43.886
+    const bandH_v3 = CARD_PAD + ctxEm + SPACE_SM + headEm + SPACE_MD
+    const wpBandCy = WP_H / 2 - bandH_v3 / 2
+    this.addMeshVisual(this.worksProblemCard, "WPHeaderBand",
+      this.makeTopRoundedRectMesh(CARD_W, bandH_v3, CARD_RADIUS),
+      this.navyMat, new vec3(0, wpBandCy, 0.05))
     const headerCtxYLocal_wp  = WP_H / 2 - CARD_PAD - ctxEm / 2
     const headerHeadYLocal_wp = headerCtxYLocal_wp - ctxEm / 2 - SPACE_SM - headEm / 2
     const wpCtxObj = global.scene.createSceneObject("WPContext")
     wpCtxObj.setParent(this.worksProblemCard)
-    wpCtxObj.getTransform().setLocalPosition(new vec3(leftX_c, headerCtxYLocal_wp, 1.0))
-    this.wpContext = this.addTextDirect(wpCtxObj, "", CONTEXT_SIZE, this.navyMat, false)
+    wpCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, headerCtxYLocal_wp, 1.0))
+    this.wpContext = this.addTextDirect(wpCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
     const wpHeadObj = global.scene.createSceneObject("WPHeading")
     wpHeadObj.setParent(this.worksProblemCard)
-    wpHeadObj.getTransform().setLocalPosition(new vec3(leftX_c, headerHeadYLocal_wp, 1.0))
-    this.wpHeading = this.addTextDirect(wpHeadObj, "", HEADING_SIZE, this.navyMat, true)
+    wpHeadObj.getTransform().setLocalPosition(new vec3(headerTextX, headerHeadYLocal_wp, 1.0))
+    this.wpHeading = this.addTextDirect(wpHeadObj, "", HEADING_SIZE, this.whiteMat, true)
     this.worksProblemLabel = this.wpHeading   // legacy alias
-    // Two equal primary buttons side by side, filling inner width with SPACE_MD gap, radius BTN_RADIUS.
+    // Two equal primary buttons: SPACE_LG below the band, CARD_PAD below the button row.
+    const wpBandBottomY = WP_H / 2 - bandH_v3
     const btnGap    = SPACE_MD
     const btnWidth  = (innerW_c - btnGap) / 2
-    const btnRowY   = headerHeadYLocal_wp - headEm / 2 - SPACE_MD - BTN_HEIGHT / 2
+    const btnRowY   = wpBandBottomY - SPACE_LG - BTN_HEIGHT / 2
     const worksX    = leftX_c + btnWidth / 2
     const problemX  = leftX_c + btnWidth + btnGap + btnWidth / 2
     this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
@@ -323,22 +344,28 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - RSN_H / 2, -110))
     this.addMeshVisual(this.reasonsCard, "ReasonsBg",
       this.makeRoundedRectMesh(CARD_W, RSN_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
-    // Header anchored at the SAME world Y as Screen 3.
+    // v3 navy header band (same height as Screen 3 so headers anchor) + white text inside.
+    const rsnBandCy = RSN_H / 2 - bandH_v3 / 2
+    this.addMeshVisual(this.reasonsCard, "ReasonsHeaderBand",
+      this.makeTopRoundedRectMesh(CARD_W, bandH_v3, CARD_RADIUS),
+      this.navyMat, new vec3(0, rsnBandCy, 0.05))
     const headerCtxYLocal_rsn  = RSN_H / 2 - CARD_PAD - ctxEm / 2
     const headerHeadYLocal_rsn = headerCtxYLocal_rsn - ctxEm / 2 - SPACE_SM - headEm / 2
     const rsnCtxObj = global.scene.createSceneObject("ReasonsContext")
     rsnCtxObj.setParent(this.reasonsCard)
-    rsnCtxObj.getTransform().setLocalPosition(new vec3(leftX_c, headerCtxYLocal_rsn, 1.0))
-    this.reasonsContext = this.addTextDirect(rsnCtxObj, "", CONTEXT_SIZE, this.navyMat, false)
+    rsnCtxObj.getTransform().setLocalPosition(new vec3(headerTextX, headerCtxYLocal_rsn, 1.0))
+    this.reasonsContext = this.addTextDirect(rsnCtxObj, "", CONTEXT_SIZE, this.whiteMat, false)
     const rsnHeadObj = global.scene.createSceneObject("ReasonsHeading")
     rsnHeadObj.setParent(this.reasonsCard)
-    rsnHeadObj.getTransform().setLocalPosition(new vec3(leftX_c, headerHeadYLocal_rsn, 1.0))
-    this.reasonsHeading = this.addTextDirect(rsnHeadObj, "What went wrong?", HEADING_SIZE, this.navyMat, true)
+    rsnHeadObj.getTransform().setLocalPosition(new vec3(headerTextX, headerHeadYLocal_rsn, 1.0))
+    this.reasonsHeading = this.addTextDirect(rsnHeadObj, "What went wrong?", HEADING_SIZE, this.whiteMat, true)
     this.reasonsHeader = this.reasonsHeading   // legacy alias
-    // Three full-width rows (navy fill, white left-aligned labels, BTN_RADIUS, row h ≈ 7.2).
-    const rowH  = 7.2
-    const rowGap = SPACE_SM                   // 1.6 cm — inside 1.6..2 target, leaves room for help
-    const rowsTopY = headerHeadYLocal_rsn - headEm / 2 - SPACE_MD
+    // v3 fix: rows sit INSIDE the card at the inset (width = innerW_c), SPACE_LG below the band,
+    // SPACE_SM between rows. Row inner padding = SPACE_MD so label x matches header x.
+    const rsnBandBottomY = RSN_H / 2 - bandH_v3
+    const rowH  = 6.8
+    const rowGap = SPACE_SM
+    const rowsTopY = rsnBandBottomY - SPACE_LG
     let rowsBottomY = rowsTopY
     for (let i = 0; i < 3; i++) {
       const rowCy = rowsTopY - i * (rowH + rowGap) - rowH / 2
@@ -353,7 +380,7 @@ export class MoveInMark extends BaseScriptComponent {
       }
       rowsBottomY = rowCy - rowH / 2
     }
-    // Compact secondary "Help & source" (alarm-only): SPACE_MD above, CARD_PAD below.
+    // Compact secondary "Help & source": SPACE_MD above the last row, CARD_PAD below.
     const helpH = 3.6
     const helpY = rowsBottomY - SPACE_MD - helpH / 2
     this.reasonsHelpButton = this.makeSecondaryButton(
@@ -394,9 +421,11 @@ export class MoveInMark extends BaseScriptComponent {
 
     this.reportCard = global.scene.createSceneObject("ReportPanel")
     this.reportCard.setParent(this.reportTable)
-    this.reportCard.getTransform().setLocalPosition(new vec3(0, 0, -110))
+    // v3: card grew to 58 cm to accommodate BODY-size Toronto paragraph; shift centre down
+    // slightly so the top stays near TOP_Y_V2 while the bottom stays above the ~row-840 clip.
+    this.reportCard.getTransform().setLocalPosition(new vec3(0, -2, -110))
     this.reportCard.getTransform().setLocalRotation(quat.quatIdentity())
-    const CARD_H_V2 = 54
+    const CARD_H_V2 = 58
     const halfW = CARD_W / 2
     const halfH = CARD_H_V2 / 2
     const leftX  = -halfW + CARD_PAD
@@ -406,17 +435,23 @@ export class MoveInMark extends BaseScriptComponent {
       this.makeRoundedRectMesh(CARD_W, CARD_H_V2, CARD_RADIUS),
       this.whiteMat, new vec3(0, 0, 0))
 
-    // --- Row: header (alarm mark + heading).
+    // --- v3 navy header band: alarm mark + "Move-In Report" in white.
     const markSize = 3.6
-    const headerY = halfH - CARD_PAD - 2.1
-    this.makeAlarmMark(this.reportCard, new vec3(leftX + markSize / 2, headerY, 1.0), markSize)
+    const reportBandH = CARD_PAD + markSize + SPACE_MD
+    const reportBandCy = halfH - reportBandH / 2
+    this.addMeshVisual(this.reportCard, "ReportHeaderBand",
+      this.makeTopRoundedRectMesh(CARD_W, reportBandH, CARD_RADIUS),
+      this.navyMat, new vec3(0, reportBandCy, 0.05))
+    const headerY = halfH - CARD_PAD - markSize / 2
+    this.makeAlarmMark(this.reportCard, new vec3(leftX + markSize / 2, headerY, 1.0), markSize, true)
     const headingObj = global.scene.createSceneObject("ReportHeadingText")
     headingObj.setParent(this.reportCard)
     headingObj.getTransform().setLocalPosition(new vec3(leftX + markSize + SPACE_SM, headerY, 1.0))
-    this.reportText = this.addTextDirect(headingObj, "Move-In Report", HEADING_SIZE, this.navyMat, true)
+    this.reportText = this.addTextDirect(headingObj, "Move-In Report", HEADING_SIZE, this.whiteMat, true)
 
-    // --- Row: "N issue(s) found" summary.
-    const issueCountY = headerY - 2.1 - SPACE_SM - 1.0
+    // --- Row: "N issue(s) found" summary — sits SPACE_SM below the navy header band.
+    const bandBottomY = halfH - reportBandH
+    const issueCountY = bandBottomY - SPACE_SM - 1.0
     const issueCountObj = global.scene.createSceneObject("ReportIssueCountText")
     issueCountObj.setParent(this.reportCard)
     issueCountObj.getTransform().setLocalPosition(new vec3(leftX, issueCountY, 1.0))
@@ -486,14 +521,25 @@ export class MoveInMark extends BaseScriptComponent {
     }
     const gridBottomY = gridTopY - 4 * cellH
 
-    // --- Toronto note (compact, moves here from screen 4; only shown when an alarm failed).
-    const torontoCentreY = gridBottomY - SPACE_MD - 1.6
-    const torontoObj = global.scene.createSceneObject("ReportToronto")
-    torontoObj.setParent(this.reportCard)
-    torontoObj.getTransform().setLocalPosition(new vec3(0, torontoCentreY, 1.0))
-    this.reportToronto = this.addTextDirect(torontoObj, "", CONTEXT_SIZE, this.navyMat, false)
-    this.reportToronto.horizontalOverflow = HorizontalOverflow.Wrap
-    this.reportToronto.layoutRect = Rect.create(-innerW / 2, innerW / 2, -2, 2)
+    // --- Toronto note — v3 FIX: two SEPARATE Text3D lines, each left-aligned at the inset
+    // via the measured-bounds leftAlignText. The split keeps each line inside innerW at BODY.
+    const torontoBodyEm = BODY_SIZE / 43.886      // ≈2.05 cm per line
+    const torontoTopY = gridBottomY - SPACE_MD
+    for (let i = 0; i < 2; i++) {
+      const lineY = torontoTopY - torontoBodyEm / 2 - i * torontoBodyEm
+      const lineObj = global.scene.createSceneObject(`ReportTorontoLine_${i}`)
+      lineObj.setParent(this.reportCard)
+      lineObj.getTransform().setLocalPosition(new vec3(leftX, lineY, 1.0))
+      const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.navyMat, false)
+      t.horizontalOverflow = HorizontalOverflow.Overflow
+      lineObj.enabled = false
+      this.reportTorontoLines.push(t)
+    }
+    // Legacy field kept for callers reading a single text; getTorontoText joins the lines.
+    const torontoHiddenObj = global.scene.createSceneObject("ReportTorontoHidden")
+    torontoHiddenObj.setParent(this.reportCard)
+    torontoHiddenObj.getTransform().setLocalPosition(new vec3(0, 0, -10))
+    this.reportToronto = this.addTextDirect(torontoHiddenObj, "", BODY_SIZE, this.navyMat, false)
     this.reportToronto.sceneObject.enabled = false
 
     // --- "Start over" SECONDARY control: navy ring outline + navy label (smaller than primary).
@@ -611,15 +657,16 @@ export class MoveInMark extends BaseScriptComponent {
       this.navyMat, new vec3(0, 0, 0.15))
     glowRing.enabled = false
 
-    // v2 Label — rounded white card (BTN_RADIUS corners, CARD_PAD horizontal pad). Two levels:
-    // CONTEXT line (small Regular navy) + INSTRUCTION line (BODY Bold navy). A thin white
-    // leader line drops from the label's bottom-centre to the stroke ring's top. Facing the
-    // camera is handled by the glowRing/label's Y(π) rotation composing with the fixture rot.
-    const contextEm   = CONTEXT_SIZE / 43.886  // ≈1.6 cm
-    const instrEm     = BODY_SIZE / 43.886      // ≈2.05 cm
+    // v3 Label — NAVY-filled rounded card (BTN_RADIUS corners, CARD_PAD pad). Two levels in
+    // WHITE: context at BODY Regular, instruction at HEADING Bold. Faces camera via the
+    // glowRing/label's Y(π) rotation composed with the fixture rotation.
+    const contextEm   = BODY_SIZE / 43.886      // ≈2.05 cm  (v3 bumped from CONTEXT)
+    const instrEm     = HEADING_SIZE / 43.886   // ≈2.96 cm  (v3 bumped from BODY)
     const labelPadV   = CARD_PAD                // 3.2 cm vertical pad
     const labelLineGap = SPACE_MD               // 2.4 cm between context and instruction
     const labelCardH  = labelPadV * 2 + contextEm + labelLineGap + instrEm
+    // v3 fix: tighter to the typical text width + 2*CARD_PAD so the label doesn't crowd the
+    // frame. Fits the longest expected instruction/context at BODY/HEADING size with padding.
     const labelCardW  = 42
     const labelY      = strokeOuterR + SPACE_LG + labelCardH / 2
     const label = global.scene.createSceneObject("FixtureLabel")
@@ -627,17 +674,17 @@ export class MoveInMark extends BaseScriptComponent {
     label.getTransform().setLocalPosition(new vec3(0, labelY, 3))
     label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
     this.addMeshVisual(label, "LabelBg",
-      this.makeRoundedRectMesh(labelCardW, labelCardH, BTN_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+      this.makeRoundedRectMesh(labelCardW, labelCardH, BTN_RADIUS), this.navyMat, new vec3(0, 0, 0))
     const ctxY   = labelCardH / 2 - labelPadV - contextEm / 2
     const instrY = -labelCardH / 2 + labelPadV + instrEm / 2
     const contextObj = global.scene.createSceneObject("LabelContext")
     contextObj.setParent(label)
     contextObj.getTransform().setLocalPosition(new vec3(0, ctxY, 1.0))
-    const labelContext = this.addTextDirect(contextObj, "", CONTEXT_SIZE, this.navyMat, false)
+    const labelContext = this.addTextDirect(contextObj, "", BODY_SIZE, this.whiteMat, false)
     const instrObj = global.scene.createSceneObject("LabelInstruction")
     instrObj.setParent(label)
     instrObj.getTransform().setLocalPosition(new vec3(0, instrY, 1.0))
-    const labelInstruction = this.addTextDirect(instrObj, "", BODY_SIZE, this.navyMat, true)
+    const labelInstruction = this.addTextDirect(instrObj, "", HEADING_SIZE, this.whiteMat, true)
     // Thin white leader line from the label's bottom-centre down to the stroke ring's top.
     const leaderGapCm = labelY - labelCardH / 2 - strokeOuterR   // free space between them
     const leaderThk   = 0.4
@@ -849,15 +896,9 @@ export class MoveInMark extends BaseScriptComponent {
     root.getTransform().setLocalPosition(pos)
     root.getTransform().setLocalScale(new vec3(1, 1, 1))
 
-    // Thin white outline rim BEHIND the fill — rounded corners, 1.2 cm button radius.
-    // Rim sits 0.3 cm behind the fill so nothing can blend through the coloured face.
-    const rimPad = 0.8
-    const fillR = 1.2
-    const rimR = fillR + rimPad
-    const rimMesh = this.makeRoundedRectMesh(size.x + rimPad * 2, size.y + rimPad * 2, rimR)
-    this.addMeshVisual(root, "Rim", rimMesh, this.whiteMat, new vec3(0, 0, -0.3))
-
-    // Coloured fill, centred.
+    // v3 fix: white outline rim removed — it cut into the navy header band on Screens 3/4.
+    // Fill uses the shared BTN_RADIUS.
+    const fillR = BTN_RADIUS
     const fillMesh = this.makeRoundedRectMesh(size.x, size.y, fillR)
     const fill = this.addMeshVisual(root, "Fill", fillMesh, bgMat, new vec3(0, 0, 0))
     const fillVisual = fill.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
@@ -885,23 +926,79 @@ export class MoveInMark extends BaseScriptComponent {
 
   // Reusable "alarm with LED" mark: a navy filled circle rimmed with a white ring stroke
   // and a small white centre dot. Used in the Report header and (later) the Start screen.
-  private makeAlarmMark(parent: SceneObject, pos: vec3, sizeCm: number = 3.6): SceneObject {
+  private makeAlarmMark(parent: SceneObject, pos: vec3, sizeCm: number = 3.6, onNavy: boolean = false): SceneObject {
     const root = global.scene.createSceneObject("AlarmMark")
     root.setParent(parent)
     root.getTransform().setLocalPosition(pos)
     const r = sizeCm / 2
-    const rim = this.addMeshVisual(root, "AlarmRim",
-      this.makeRoundedRectMesh(sizeCm, sizeCm, r), this.whiteMat, new vec3(0, 0, 0))
-    this.forceOnTop(rim, 110)
-    const innerSz = sizeCm - 0.6
-    const inner = this.addMeshVisual(root, "AlarmNavy",
-      this.makeRoundedRectMesh(innerSz, innerSz, innerSz / 2), this.navyMat, new vec3(0, 0, 0.05))
-    this.forceOnTop(inner, 111)
-    const led = this.addMeshVisual(root, "AlarmLED",
-      this.makeRoundedRectMesh(0.8, 0.8, 0.4), this.whiteMat, new vec3(0, 0, 0.1))
-    this.forceOnTop(led, 112)
+    if (onNavy) {
+      // Inverted for navy backgrounds: thin WHITE ring + white centre dot only, no inner fill.
+      const strokeThk = 0.3
+      const ring = this.addMeshVisual(root, "AlarmRingWhite",
+        this.makeRoundedRectRingMesh(sizeCm, sizeCm, r, strokeThk), this.whiteMat, new vec3(0, 0, 0))
+      this.forceOnTop(ring, 110)
+      const led = this.addMeshVisual(root, "AlarmLED",
+        this.makeRoundedRectMesh(0.8, 0.8, 0.4), this.whiteMat, new vec3(0, 0, 0.05))
+      this.forceOnTop(led, 112)
+    } else {
+      const rim = this.addMeshVisual(root, "AlarmRim",
+        this.makeRoundedRectMesh(sizeCm, sizeCm, r), this.whiteMat, new vec3(0, 0, 0))
+      this.forceOnTop(rim, 110)
+      const innerSz = sizeCm - 0.6
+      const inner = this.addMeshVisual(root, "AlarmNavy",
+        this.makeRoundedRectMesh(innerSz, innerSz, innerSz / 2), this.navyMat, new vec3(0, 0, 0.05))
+      this.forceOnTop(inner, 111)
+      const led = this.addMeshVisual(root, "AlarmLED",
+        this.makeRoundedRectMesh(0.8, 0.8, 0.4), this.whiteMat, new vec3(0, 0, 0.1))
+      this.forceOnTop(led, 112)
+    }
     return root
   }
+
+  // Rounded-rect with ONLY the top two corners rounded (square bottom). Used for the v3
+  // navy header band that sits at the top of each main card.
+  private makeTopRoundedRectMesh(widthCm: number, heightCm: number, radiusCm: number, segments: number = 20): RenderMesh {
+    const hw = widthCm * 0.5
+    const hh = heightCm * 0.5
+    const r = Math.min(radiusCm, hw, hh)
+    const builder = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal",   components: 3 },
+      { name: "texture0", components: 2 },
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+    const verts: number[] = []
+    verts.push(0, 0, 0, 0, 0, 1, 0.5, 0.5)
+    for (let i = 0; i <= segments; i++) {
+      const a = 0 + (Math.PI / 2) * (i / segments)
+      const x = (hw - r) + r * Math.cos(a)
+      const y = (hh - r) + r * Math.sin(a)
+      verts.push(x, y, 0, 0, 0, 1, (x + hw) / widthCm, (y + hh) / heightCm)
+    }
+    for (let i = 0; i <= segments; i++) {
+      const a = Math.PI / 2 + (Math.PI / 2) * (i / segments)
+      const x = (-hw + r) + r * Math.cos(a)
+      const y = (hh - r) + r * Math.sin(a)
+      verts.push(x, y, 0, 0, 0, 1, (x + hw) / widthCm, (y + hh) / heightCm)
+    }
+    verts.push(-hw, -hh, 0, 0, 0, 1, 0, 0)
+    verts.push( hw, -hh, 0, 0, 0, 1, 1, 0)
+    builder.appendVerticesInterleaved(verts)
+    const perimCount = 2 * (segments + 1) + 2
+    const indices: number[] = []
+    for (let i = 0; i < perimCount; i++) {
+      const a = 1 + i
+      const b = 1 + ((i + 1) % perimCount)
+      indices.push(0, a, b)
+    }
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
+  // Lighter divider colour (#ECEEF2) for v3 Screen 5.
+  // Applied via mainPassOverrides on shared greyMat when building each grid divider.
 
   // Small navy rounded square with a white check glyph — used for OK results in the grid.
   private makeOkMark(parent: SceneObject, pos: vec3, sizeCm: number = 2.0): SceneObject {
@@ -1117,9 +1214,10 @@ export class MoveInMark extends BaseScriptComponent {
     // edge is shared with the Reasons card so the context+heading stay anchored across state.
     this.wpContext.text = this.getContextLine(idx)
     this.wpHeading.text = cp.cfg.isAlarm ? "Did the alarm sound?" : "Did it pass?"
-    const leftXLocal = -CARD_W / 2 + CARD_PAD
-    this.leftAlignText(this.wpContext, leftXLocal)
-    this.leftAlignText(this.wpHeading, leftXLocal)
+    // v3 fix: header text x = card edge + CARD_PAD + SPACE_MD (matches Screen 4 row label x).
+    const headerTextXLocal = -CARD_W / 2 + CARD_PAD + SPACE_MD
+    this.leftAlignText(this.wpContext, headerTextXLocal)
+    this.leftAlignText(this.wpHeading, headerTextXLocal)
     this.worksProblemCard.enabled = true
     cp.label.enabled = false
     this.state = "awaiting_works_problem"
@@ -1154,13 +1252,16 @@ export class MoveInMark extends BaseScriptComponent {
     // Shared context line + heading; reasons populated per fixture.
     this.reasonsContext.text = this.getContextLine(idx)
     this.reasonsHeading.text = "What went wrong?"
-    const leftXLocal = -CARD_W / 2 + CARD_PAD
-    this.leftAlignText(this.reasonsContext, leftXLocal)
-    this.leftAlignText(this.reasonsHeading, leftXLocal)
+    // v3 fix: header text and row labels both land at card edge + CARD_PAD + SPACE_MD.
+    const headerTextXLocal = -CARD_W / 2 + CARD_PAD + SPACE_MD
+    this.leftAlignText(this.reasonsContext, headerTextXLocal)
+    this.leftAlignText(this.reasonsHeading, headerTextXLocal)
     for (let i = 0; i < 3; i++) this.reasonTexts[i].text = cp.cfg.reasons[i]
-    // Left-align each reason row's label at CARD_PAD from the row's left edge (row is innerW wide).
-    const rowLeftInset = -(CARD_W - 2 * CARD_PAD) / 2 + CARD_PAD
-    for (const t of this.reasonTexts) this.leftAlignText(t, rowLeftInset)
+    // Row inner padding: SPACE_MD inside the row (row is innerW_c wide, centred at 0 so its
+    // left edge sits at -innerW_c/2 = -CARD_W/2 + CARD_PAD; label x = row_left + SPACE_MD
+    // = -CARD_W/2 + CARD_PAD + SPACE_MD = header text x).
+    const rowLabelX = -CARD_W / 2 + CARD_PAD + SPACE_MD
+    for (const t of this.reasonTexts) this.leftAlignText(t, rowLabelX)
     // Reset any previously-red selection to navy so the row looks unselected on re-entry.
     for (const btn of this.reasonButtons) {
       if (btn.fill) btn.fill.mainPassOverrides = { baseColor: NAVY_COL }
@@ -1286,13 +1387,23 @@ export class MoveInMark extends BaseScriptComponent {
       cell.text.addMaterial(isIssue ? this.redMat : this.navyMat)
     }
 
-    // --- Toronto note: compact, only when an alarm failed.
+    // --- Toronto note: compact, only when an alarm failed. v3 fix: two separate Text3D
+    // lines, each left-aligned at the card inset via leftAlignText. The legacy reportToronto
+    // field holds the joined string so LEAF substring checks still find "Toronto" and "311".
     if (alarmFailed) {
       this.reportToronto.text = TORONTO_LINE
-      this.reportToronto.sceneObject.enabled = true
+      for (let i = 0; i < this.reportTorontoLines.length; i++) {
+        const t = this.reportTorontoLines[i]
+        t.text = TORONTO_LINES[i] ?? ""
+        t.sceneObject.enabled = true
+        this.leftAlignText(t, -CARD_W / 2 + CARD_PAD)
+      }
     } else {
       this.reportToronto.text = ""
-      this.reportToronto.sceneObject.enabled = false
+      for (const t of this.reportTorontoLines) {
+        t.text = ""
+        t.sceneObject.enabled = false
+      }
     }
 
     // --- Hidden LEAF-only strings (used by getReportSummary.text substring assertions).
