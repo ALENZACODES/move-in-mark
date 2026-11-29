@@ -109,7 +109,7 @@
               "w": 1
             },
             "clearColor.input": null,
-            "clearColor.id": "e196ed69-c366-4cb7-aab4-dacdd32446c7",
+            "clearColor.id": "92434d49-2704-407d-869d-789e36f0a352",
             "clearColor.type": "CameraClearColor",
             "clearDepth": {
               "mode": {
@@ -124,7 +124,7 @@
               },
               "value": 1,
               "input": null,
-              "id": "4952d484-7889-422d-aba6-ad2706e2b0d0",
+              "id": "add48277-06d3-4412-906a-180e087348b2",
               "type": "CameraClearDepth"
             },
             "aspect": 1,
@@ -210,10 +210,10 @@
               ]
             },
             "rotationOptions.invertRotation": false,
-            "rotationOptions.id": "14ac48f1-679f-443c-9c4d-a5a837154a0a",
+            "rotationOptions.id": "b6be880b-44bc-4ed7-8524-cafca9f064c5",
             "rotationOptions.type": "RotationOptions",
             "surfaceOptions.enhanceWithNativeAR": false,
-            "surfaceOptions.id": "aec4eb91-c4ec-4d9a-860c-45e68a7828f5",
+            "surfaceOptions.id": "2e7178ee-93d5-40ad-a9ad-93090dc0ac76",
             "surfaceOptions.type": "SurfaceOptions",
             "name": "Device Tracking",
             "enabled": true,
@@ -4270,9 +4270,25 @@
               },
               "type": "Asset.RenderMesh"
             },
+            "greenMat": {
+              "isScriptInput": true,
+              "value": {
+                "UUID": "b96e5102-8ee9-4739-9521-03e37d03db4b",
+                "name": "Mat_Green 2"
+              },
+              "type": "Asset.Material"
+            },
+            "captureMode": {
+              "isScriptInput": true,
+              "value": "",
+              "type": "string"
+            },
             "uiFont": {
               "isScriptInput": true,
-              "value": null,
+              "value": {
+                "UUID": "4944af9e-e7ab-4eb2-81b6-be0fc5ced74f",
+                "name": "AtkinsonHyperlegible-Regular"
+              },
               "type": "Asset.Font"
             },
             "cylinderMesh": {
@@ -4299,22 +4315,6 @@
               },
               "type": "Asset.RenderMesh"
             },
-            "redMat": {
-              "isScriptInput": true,
-              "value": {
-                "UUID": "61700ff0-b1b8-4fda-af36-353c738df325",
-                "name": "Mat_Red 2"
-              },
-              "type": "Asset.Material"
-            },
-            "greenMat": {
-              "isScriptInput": true,
-              "value": {
-                "UUID": "b96e5102-8ee9-4739-9521-03e37d03db4b",
-                "name": "Mat_Green 2"
-              },
-              "type": "Asset.Material"
-            },
             "greyMat": {
               "isScriptInput": true,
               "value": {
@@ -4330,6 +4330,14 @@
                 "name": "Plane_MM"
               },
               "type": "Asset.RenderMesh"
+            },
+            "redMat": {
+              "isScriptInput": true,
+              "value": {
+                "UUID": "61700ff0-b1b8-4fda-af36-353c738df325",
+                "name": "Mat_Red 2"
+              },
+              "type": "Asset.Material"
             },
             "sphereMesh": {
               "isScriptInput": true,
@@ -4347,6 +4355,14 @@
               },
               "type": "Asset.RenderMesh"
             },
+            "uiFontBold": {
+              "isScriptInput": true,
+              "value": {
+                "UUID": "49459aed-07c8-47a9-9c50-76f537fc86aa",
+                "name": "AtkinsonHyperlegible-Bold"
+              },
+              "type": "Asset.Font"
+            },
             "whiteMat": {
               "isScriptInput": true,
               "value": {
@@ -4357,17 +4373,19 @@
             },
             "scriptAsset": "@asset:Scripts/MoveInMark.ts",
             "inputNames.0": "boxMesh",
-            "inputNames.1": "cylinderMesh",
-            "inputNames.2": "discMesh",
-            "inputNames.3": "greenMat",
-            "inputNames.4": "greyMat",
-            "inputNames.5": "navyMat",
-            "inputNames.6": "planeMesh",
-            "inputNames.7": "redMat",
-            "inputNames.8": "sphereMesh",
-            "inputNames.9": "torusMesh",
-            "inputNames.10": "uiFont",
-            "inputNames.11": "whiteMat",
+            "inputNames.1": "captureMode",
+            "inputNames.2": "cylinderMesh",
+            "inputNames.3": "discMesh",
+            "inputNames.4": "greenMat",
+            "inputNames.5": "greyMat",
+            "inputNames.6": "navyMat",
+            "inputNames.7": "planeMesh",
+            "inputNames.8": "redMat",
+            "inputNames.9": "sphereMesh",
+            "inputNames.10": "torusMesh",
+            "inputNames.11": "uiFont",
+            "inputNames.12": "uiFontBold",
+            "inputNames.13": "whiteMat",
             "name": "MoveInMark",
             "enabled": true,
             "sceneObject": "@sceneObject:MoveInMark",
@@ -4458,6 +4476,48 @@
             "isPrefabInstanceRoot": false,
             "hasPrefabChanges": false,
             "id": "c64087d5-ad93-49d5-9f95-35c02951b781",
+            "type": "ScriptComponent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d5806435-4b9d-4dd9-a06b-65955bbc31c9",
+      "name": "LEAF Plugin Bridge",
+      "enabled": true,
+      "parentId": null,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "layers": 1,
+      "components": [
+        {
+          "id": "d769764a-1a48-4485-b4e8-7d7b6d6660f6",
+          "type": "ScriptComponent",
+          "name": "MessagingBridge",
+          "enabled": true,
+          "properties": {
+            "scriptAsset": "@asset:Packages/Leaf.lspkg/Scenarios/scenario/MessagingBridge.ts",
+            "name": "MessagingBridge",
+            "enabled": true,
+            "sceneObject": "@sceneObject:LEAF Plugin Bridge",
+            "isPrefabInstanceRoot": false,
+            "hasPrefabChanges": false,
+            "id": "d769764a-1a48-4485-b4e8-7d7b6d6660f6",
             "type": "ScriptComponent"
           }
         }
@@ -13671,6 +13731,19 @@
       }
     },
     {
+      "id": "49459aed-07c8-47a9-9c50-76f537fc86aa",
+      "name": "AtkinsonHyperlegible-Bold",
+      "type": "Font",
+      "path": "Fonts/AtkinsonHyperlegible-Bold.ttf",
+      "properties": {
+        "isVariableFont": false,
+        "name": "AtkinsonHyperlegible-Bold",
+        "fileMeta.id": "0224392c-33be-4853-b82f-74a806c25359",
+        "id": "49459aed-07c8-47a9-9c50-76f537fc86aa",
+        "type": "Font"
+      }
+    },
+    {
       "id": "61700ff0-b1b8-4fda-af36-353c738df325",
       "name": "Mat_Red 2",
       "type": "Material",
@@ -13881,6 +13954,19 @@
         "fileMeta.id": "42328201-9ef9-4484-8097-e6ee8e81190d",
         "id": "61700ff0-b1b8-4fda-af36-353c738df325",
         "type": "Material"
+      }
+    },
+    {
+      "id": "4944af9e-e7ab-4eb2-81b6-be0fc5ced74f",
+      "name": "AtkinsonHyperlegible-Regular",
+      "type": "Font",
+      "path": "Fonts/AtkinsonHyperlegible-Regular.ttf",
+      "properties": {
+        "isVariableFont": false,
+        "name": "AtkinsonHyperlegible-Regular",
+        "fileMeta.id": "33227554-7496-4905-a174-3b8fd1c1c505",
+        "id": "4944af9e-e7ab-4eb2-81b6-be0fc5ced74f",
+        "type": "Font"
       }
     }
   ]
