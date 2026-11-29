@@ -1,4 +1,4 @@
-# Move-In Mark
+﻿# Move-In Mark
 
 Eight move-in checks for your first rental, pinned where they happen.
 
@@ -28,7 +28,16 @@ I then used CLAD and the Lens Studio MCP to build and iterate on the Spectacles 
 
 To validate the result, I used LEAF to run seven scenarios in Lens Studio Preview. They cover the normal walkthrough, problem recording, report consistency, restarting, rapid double selection, Back, Couldn't test, editing and returning to recorded issues.
 
-The repository includes the scenarios, their recorded results in `devpost/leaf-results-r3.txt`, and a development evidence file connecting the design brief, CLAD/MCP activity and resulting Lens implementation.
+The repository includes the scenarios, their recorded results in `devpost/leaf-results-r4.txt`, and a development evidence file connecting the design brief, CLAD/MCP activity and resulting Lens implementation.
+
+**Build and test evidence**
+
+I planned Move-In Mark with the Devpost Learn skill pack, then built and refined the Lens in Lens Studio 5.25 using CLAD and the Lens Studio MCP. The development records include the original prompts, stored session summaries, scene and asset operations, and the resulting TypeScript implementation.
+
+The repository includes seven registered LEAF scenarios. In the 29 November 2026, 4:54 PM America/Toronto Lens Studio panel run, all seven passed, covering the main walkthrough, problem selection, report, restart and recovery paths. The latest log is in `devpost/leaf-results-r4.txt`.
+
+The project runs in Spectacles Interactive Preview with simulated fixtures. It does not use real-object recognition.
+
 
 ## Challenges I ran into
 
@@ -64,7 +73,10 @@ Lens Studio 5.25, Snap Spectacles, TypeScript, Spectacles Interaction Kit, UI Ki
 ## Image captions
 
 1. **01-start.png:** The start card. One tap on Start checks begins eight move-in checks for alarms, locks, taps and more.
-2. **02-spatial-marks.png:** Results remain at their fixture locations. The smoke alarm is marked OK; the CO alarm is the next active check. Both are simulated fixtures in Lens Studio Preview.
-3. **03-works-problem.png:** At the CO-alarm check, one question and three answers: Works, Problem, or Couldn't test.
-4. **04-help-source.png:** The help page is titled CO alarm: What to do next. The left aligned body covers the landlord, Toronto 311, 911, and the City of Toronto source, with one button: Back to problem choices.
-5. **05-report.png:** The move-in report. One issue found (CO alarm, No sound), all eight checks labelled, Review issue, and what to do next with its source.
+2. **02-spatial-marks.png:** After No sound is recorded, a red issue pin stays on the CO alarm on the wall by the door. This is a Preview capture of that mark in the room. A mid-room frame that shows the smoke and CO fixtures together was not captured for this round.
+3. **03-works-problem.png:** At the smoke-alarm check, one question and three answers: Works, Problem, or Couldn't test.
+4. **04-help-source.png:** The help page is titled CO alarm: What to do next. The left aligned body covers the landlord, Toronto 311, 911, and the City of Toronto source, with a clear line of space above Back to problem choices.
+5. **05-report.png:** The move-in report. One issue found (CO alarm, No sound), 7 of 8 checks marked OK, all eight checks labelled, Review issue, and what to do next with its source.
+6. **06-smoke-housing.png:** The smoke-alarm stand-in, a ceiling puck with a ceiling plate, a nameplate and the physical test instruction, not over a framed print.
+7. **07-reasons.png:** The What went wrong? card for the CO alarm, with No sound, Missing, Weak or chirping, Back, and Help and source.
+8. **08-co-housing.png:** The CO-alarm stand-in, a wall unit with a wall plate and a CO alarm nameplate, on the solid wall by the door, off the chair and off the curtain.

@@ -18,16 +18,14 @@ interface FixtureConfig {
   size: vec3
 }
 
-// Demo-fix: ALL fixtures sit at radius 100 cm so they're in open space inside the Sunlit
-// Room preview scene (the old 180 cm radius put the CO alarm, lock, window, taps, outlet
-// and damage patch behind the back/side walls and picture frames — a judge watching the
-// demo video couldn't see them glow). The ceiling smoke alarm was already at 100.
-// Low-height fixtures are raised to clear the TV stand / turntable at the preview-scene
-// front: outlet 30 → 90 cm, damage 40 → 100 cm. The azimuths are unchanged so each
-// fixture still sits in its original quadrant around the user.
+// Demo-fix: most fixtures sit at radius 100 cm so they stay in open space inside the Sunlit
+// Room preview scene (the old 180 cm radius put several of them behind walls and frames).
+// R4: the smoke alarm stays at radius 100 (so the Works card remains within 1 m) but is
+// raised and shifted slightly off the framed print. The CO alarm sits on a clear vertical
+// wall, off the chair and off the curtain window. Low-height fixtures were previously raised to clear the TV stand.
 const FIXTURES: FixtureConfig[] = [
-  { kind: "smoke",       title: "Smoke alarm",       prompt: "Smoke alarm: press its test button",   question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 0,   radiusCm: 100, heightCm: 240, meshIdx: 3, size: new vec3(12, 2, 12) },
-  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 45,  radiusCm: 100, heightCm: 150, meshIdx: 0, size: new vec3(10, 8, 4) },
+  { kind: "smoke",       title: "Smoke alarm",       prompt: "Smoke alarm: press its test button",   question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 10,  radiusCm: 100, heightCm: 250, meshIdx: 3, size: new vec3(12, 2, 12) },
+  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      question: "Did the alarm sound?", reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: -32, radiusCm: 145, heightCm: 172, meshIdx: 0, size: new vec3(10, 8, 4) },
   { kind: "lock",        title: "Entry door lock",   prompt: "Entry door lock: turn and check",      question: "Does the door latch, lock and unlock?", reasons: ["Doesn't latch", "Key sticks", "Deadbolt broken"], isAlarm: false, azimuthDeg: 90,  radiusCm: 100, heightCm: 100, meshIdx: 0, size: new vec3(8, 5, 5) },
   { kind: "window",      title: "Window",            prompt: "Window: open, close, lock",             question: "Does the window open, close and lock without visible damage?", reasons: ["Won't open", "Won't lock", "Cracked"], isAlarm: false, azimuthDeg: 135, radiusCm: 100, heightCm: 120, meshIdx: 0, size: new vec3(40, 50, 2) },
   { kind: "kitchentap",  title: "Kitchen tap",       prompt: "Kitchen tap: hot, cold, pressure",      question: "Do hot and cold water run with good pressure and no leaks?", reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 180, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
@@ -42,8 +40,20 @@ const TORONTO_LINE = "Toronto: notify your landlord about alarm problems. If req
 
 // R3: help view copy is fixture-specific. The CO page includes the 911 emergency line;
 // the smoke page uses the matching heading and source without that paragraph.
-const HELP_SMOKE_BODY = "If your smoke alarm failed its test, notify your landlord promptly.\n\nIf required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.\n\nSource: City of Toronto, Smoke Alarms."
-const HELP_CO_BODY = "If your CO alarm failed its test, notify your landlord promptly.\n\nIf required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.\n\nIf you suspect a carbon monoxide emergency, leave the building and call 911 from outside.\n\nSource: City of Toronto, Carbon Monoxide Alarms."
+const HELP_SMOKE_PARAS = [
+  "If your smoke alarm failed its test, notify your landlord promptly.",
+  "If required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.",
+]
+const HELP_CO_PARAS = [
+  "If your CO alarm failed its test, notify your landlord promptly.",
+  "If required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.",
+  "If you suspect a carbon monoxide emergency, leave the building and call 911 from outside.",
+]
+const HELP_SMOKE_SOURCE = "Source: City of Toronto, Smoke Alarms."
+const HELP_CO_SOURCE = "Source: City of Toronto, Carbon Monoxide Alarms."
+// Kept for any leftover assignment; help view now uses the paragraph and source blocks.
+const HELP_SMOKE_BODY = HELP_SMOKE_PARAS.join("\n\n") + "\n\n" + HELP_SMOKE_SOURCE
+const HELP_CO_BODY = HELP_CO_PARAS.join("\n\n") + "\n\n" + HELP_CO_SOURCE
 // Report footer: same guidance in three left-aligned lines that fit innerW at BODY.
 const TORONTO_LINES: [string, string, string] = [
   "Toronto: notify your landlord. If required",
@@ -74,6 +84,7 @@ const CARD_PAD      = 3.2   // cm, inset on every side
 const CARD_RADIUS   = 2.4   // cm, card corner radius
 const BTN_RADIUS    = 1.5   // cm, primary + secondary button corner radius
 const BTN_HEIGHT    = 6.8   // cm, primary button height
+const SEC_H         = 5.0   // cm, secondary button height
 const SPACE_SM      = 1.6   // cm (16 px)
 const SPACE_MD      = 2.4   // cm (24 px)
 const SPACE_LG      = 3.2   // cm (32 px)
@@ -194,7 +205,11 @@ export class MoveInMark extends BaseScriptComponent {
   private reasonsHeading!: Text3D              // v2: "What went wrong?"
   private reasonButtons: ButtonHandle[] = []
   private reasonTexts: Text3D[] = []
-  private torontoText!: Text3D                 // v2: hidden help text inside reasons card
+  private torontoText!: Text3D                 // first help body paragraph (legacy getter alias)
+  private helpBodyTexts: Text3D[] = []        // R4: one block per help paragraph
+  private helpSourceText!: Text3D             // R4: source line in its own block
+  private helpRowsTopY: number = 0
+  private helpTextW: number = 0
   private reasonsHelpButton!: ButtonHandle     // v2: secondary "Help & source" (alarm only)
   private reasonsHelpExt!: SceneObject         // v2: extension bg that grows the card when help is open
   private reasonsHelpVisible: boolean = false
@@ -425,7 +440,6 @@ export class MoveInMark extends BaseScriptComponent {
     // Two wrapped LABEL lines for fixture-specific questions such as
     // "Does the window open, close and lock without visible damage?"
     const qH = 2 * labEm * 1.18
-    const SEC_H = 5.0
 
     // ---- Screen 3: Works / Problem / Couldn't test
     const WP_H = CARD_PAD + ctxEm + SPACE_SM + qH + SPACE_MD + SPACE_MD + BTN_HEIGHT + SPACE_SM + SEC_H + CARD_PAD
@@ -513,23 +527,34 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsHelpLabel = this.findLabel(this.reasonsHelpButton)
     // Help view: replaces the three reason rows while open, so the card never grows past the
     // display's field of view. Left-aligned, wrapped BODY text with the full page titles.
-    this.helpShiftCm = 11
-    // R3: CO help adds a 911 paragraph, so this view needs more height than the three
-    // reason rows. Grow the card downward (the top stays pinned) and sit the single
-    // back button under the wrapped body so it no longer covers the source line.
-    const HELP_EXTRA = 11
+    // R4: help body paragraphs and the source line are separate left-aligned blocks.
+    // Paragraph gaps are about 18% tighter than SPACE_MD, and one body-text line of
+    // clear space sits between the source and the back button. The card grows downward
+    // (top stays pinned via helpShiftCm) so the source is never covered.
+    const HELP_EXTRA = 15
+    this.helpShiftCm = HELP_EXTRA
     const helpH = rowsH + HELP_EXTRA
+    this.helpRowsTopY = rowsTopY
+    this.helpTextW = textW_c
     this.reasonsHelpExt = global.scene.createSceneObject("ReasonsHelpExt")
     this.reasonsHelpExt.setParent(this.reasonsCard)
     this.addMeshVisual(this.reasonsHelpExt, "ReasonsHelpExtBg",
       this.makeRoundedRectMesh(CARD_W, RSN_H + HELP_EXTRA, CARD_RADIUS),
       this.navyMat, new vec3(0, -HELP_EXTRA / 2, 0.02))
     this.reasonsHelpExt.enabled = false
-    const helpTextObj = global.scene.createSceneObject("ReasonsHelpText")
-    helpTextObj.setParent(this.reasonsCard)
-    helpTextObj.getTransform().setLocalPosition(new vec3(0, rowsTopY - helpH / 2, 1.0))
-    this.torontoText = this.addWrappedText(helpTextObj, TORONTO_LINE, BODY_SIZE, false, textW_c, helpH)
-    helpTextObj.enabled = false
+    this.helpBodyTexts = []
+    for (let i = 0; i < 3; i++) {
+      const helpParaObj = global.scene.createSceneObject("ReasonsHelpPara" + i)
+      helpParaObj.setParent(this.reasonsCard)
+      const para = this.addWrappedText(helpParaObj, "", BODY_SIZE, false, textW_c, 9)
+      helpParaObj.enabled = false
+      this.helpBodyTexts.push(para)
+    }
+    this.torontoText = this.helpBodyTexts[0]
+    const helpSourceObj = global.scene.createSceneObject("ReasonsHelpSource")
+    helpSourceObj.setParent(this.reasonsCard)
+    this.helpSourceText = this.addWrappedText(helpSourceObj, "", BODY_SIZE, false, textW_c, 6)
+    helpSourceObj.enabled = false
     // R3: one button while help is open, returning to the problem choices. Back and
     // Help & source are hidden in that view so the destinations stay obvious.
     const helpSecY = rowsTopY - helpH - SPACE_MD - SEC_H / 2
@@ -909,6 +934,19 @@ export class MoveInMark extends BaseScriptComponent {
       tagTextObj.getTransform().setLocalPosition(new vec3(0, 0, 0.15))
       const tagT = this.addTextDirect(tagTextObj, cfg.title, BODY_SIZE, this.whiteMat, true)
       ;(tagT as unknown as { renderOrder: number }).renderOrder = 116
+    }
+    // R4: a plain mounting patch so each alarm reads as attached to a surface.
+    // The smoke patch is a ceiling plate above the puck; the CO patch is a wall plate
+    // behind the housing. No extra decoration.
+    if (cfg.kind === "smoke") {
+      const ceilPlate = this.addMeshVisual(housing, "CeilingPlate",
+        this.makeRoundedRectMesh(22, 22, 11), this.greyMat, new vec3(0, 1.4, -0.3))
+      ceilPlate.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
+      this.tint(ceilPlate, new vec4(0.91, 0.89, 0.85, 1))
+    } else if (cfg.kind === "co") {
+      const wallPlate = this.addMeshVisual(housing, "WallPlate",
+        this.makeRoundedRectMesh(16, 18, 1.2), this.greyMat, new vec3(0, 0, -0.9))
+      this.tint(wallPlate, new vec4(0.91, 0.89, 0.85, 1))
     }
     // White focus ring around the centre LED.
     const focusOuterR = cfg.kind === "smoke" ? 1.9 : 1.1
@@ -1769,7 +1807,6 @@ export class MoveInMark extends BaseScriptComponent {
     }
     this.reasonsHelpButton.root.enabled = cp.cfg.isAlarm
     this.setHelpVisible(false)
-    this.torontoText.text = TORONTO_LINE
     this.reasonsCard.enabled = true
     this.state = "awaiting_reason"
   }
@@ -1807,7 +1844,6 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsHelpVisible = visible
     if (this.reasonRows) this.reasonRows.enabled = !visible
     this.reasonsHelpExt.enabled = visible
-    this.torontoText.sceneObject.enabled = visible
     const idx = this.activeIdx()
     const isAlarm = idx >= 0 && idx < this.checkpoints.length && this.checkpoints[idx].cfg.isAlarm
     const isCo = isAlarm && this.checkpoints[idx].cfg.kind === "co"
@@ -1817,9 +1853,11 @@ export class MoveInMark extends BaseScriptComponent {
     const headerTextXLocal = -CARD_W / 2 + TEXT_X_OFFSET
     if (visible) {
       this.reasonsHeading.text = isCo ? "CO alarm: What to do next" : "Smoke alarm: What to do next"
-      this.torontoText.text = isCo ? HELP_CO_BODY : HELP_SMOKE_BODY
+      this.layoutHelpContent(isCo)
     } else {
       this.reasonsHeading.text = "What went wrong?"
+      for (const para of this.helpBodyTexts) para.sceneObject.enabled = false
+      if (this.helpSourceText) this.helpSourceText.sceneObject.enabled = false
     }
     this.leftAlignText(this.reasonsHeading, headerTextXLocal)
     if (this.reasonsHelpLabel) this.reasonsHelpLabel.text = "Help & source"
@@ -2109,7 +2147,58 @@ export class MoveInMark extends BaseScriptComponent {
     const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z
     return Math.sqrt(dx * dx + dy * dy + dz * dz)
   }
-  public getTorontoText(): string { return this.torontoText.text }
+  // R4: place each help paragraph and the source as their own left-aligned blocks.
+  // Gaps between paragraphs are 18% tighter than SPACE_MD. One body-text line of
+  // clear space remains between the source and the back button.
+  private layoutHelpContent(isCo: boolean): void {
+    const paras = isCo ? HELP_CO_PARAS : HELP_SMOKE_PARAS
+    const source = isCo ? HELP_CO_SOURCE : HELP_SMOKE_SOURCE
+    const textW = this.helpTextW
+    const em = BODY_SIZE / 43.886
+    const lineH = em * 1.22
+    const paraGap = SPACE_MD * 0.82
+    const charsPerLine = Math.max(20, Math.floor(textW / (em * 0.52)))
+    const estH = (s: string): number => {
+      const lines = Math.max(1, Math.ceil(s.length / charsPerLine))
+      return lines * lineH
+    }
+    let yTop = this.helpRowsTopY
+    for (let i = 0; i < this.helpBodyTexts.length; i++) {
+      const t = this.helpBodyTexts[i]
+      if (i < paras.length) {
+        const h = estH(paras[i])
+        t.text = paras[i]
+        t.layoutRect = Rect.create(-textW / 2, textW / 2, -h / 2, h / 2)
+        t.sceneObject.getTransform().setLocalPosition(new vec3(0, yTop - h / 2, 1.0))
+        t.sceneObject.enabled = true
+        this.leftAlignText(t, -CARD_W / 2 + TEXT_X_OFFSET)
+        yTop -= h + paraGap
+      } else {
+        t.text = ""
+        t.sceneObject.enabled = false
+      }
+    }
+    const srcH = estH(source)
+    this.helpSourceText.text = source
+    this.helpSourceText.layoutRect = Rect.create(-textW / 2, textW / 2, -srcH / 2, srcH / 2)
+    this.helpSourceText.sceneObject.getTransform().setLocalPosition(new vec3(0, yTop - srcH / 2, 1.0))
+    this.helpSourceText.sceneObject.enabled = true
+    this.leftAlignText(this.helpSourceText, -CARD_W / 2 + TEXT_X_OFFSET)
+    yTop -= srcH + em
+    const btnY = yTop - SEC_H / 2
+    this.reasonsHelpBackButton.root.getTransform().setLocalPosition(new vec3(0, btnY, 1.0))
+  }
+
+  public getTorontoText(): string {
+    const parts: string[] = []
+    for (const para of this.helpBodyTexts) {
+      if (para.sceneObject.enabled && para.text.length > 0) parts.push(para.text)
+    }
+    if (this.helpSourceText && this.helpSourceText.sceneObject.enabled && this.helpSourceText.text.length > 0) {
+      parts.push(this.helpSourceText.text)
+    }
+    return parts.join("\n\n")
+  }
 
   // ================= DEMO AUTOPLAY =================
   // Demo mode plays the full flow on a timed script and smoothly animates the main Camera
@@ -2370,7 +2459,7 @@ export class MoveInMark extends BaseScriptComponent {
   public getReasonsCardOpen(): boolean { return this.reasonsCard.enabled }
   public getTorontoVisible(): boolean {
     // v2: visible means the help text's SceneObject is enabled AND it has content.
-    return !!this.torontoText && this.torontoText.sceneObject.enabled && this.torontoText.text.length > 0
+    return this.reasonsHelpVisible
   }
   public isMiniDotGreen(i: number): boolean { return this.checkpoints[i].miniDotGreen.enabled }
   public isMiniDotRed(i: number): boolean { return this.checkpoints[i].miniDotRed.enabled }

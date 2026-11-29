@@ -4,7 +4,7 @@ Move-In Mark is a Spectacles Lens prototype for first-time renters. It guides ei
 
 Author: John Khan, Toronto, Ontario.
 
-![Start card](devpost/screens/final-r3/01-start.png)
+![Start card](devpost/screens/final-r4/01-start.png)
 
 ## Why glasses
 
@@ -14,8 +14,8 @@ On move-in day your hands are busy. You are pressing a smoke alarm test button, 
 
 | # | Check | Where it sits | Question | Problem choices |
 |---|---|---|---|---|
-| 1 | Smoke alarm | Ceiling, about 2.4 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
-| 2 | CO alarm | Wall, about 1.5 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
+| 1 | Smoke alarm | Ceiling, about 2.5 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
+| 2 | CO alarm | Wall, about 1.7 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
 | 3 | Entry door lock | Door, about 1 m up | Does the door latch, lock and unlock? | Doesn't latch, Key sticks, Deadbolt broken |
 | 4 | Window | Wall, about 1.2 m up | Does the window open, close and lock without visible damage? | Won't open, Won't lock, Cracked |
 | 5 | Kitchen tap | Counter, about 0.9 m up | Do hot and cold water run with good pressure and no leaks? | No hot water, Leaks, Low pressure |
@@ -33,7 +33,7 @@ On move-in day your hands are busy. You are pressing a smoke alarm test button, 
 6. You can pinch a finished pin to open the recorded result, then **Edit result** or **Keep result**. An edit updates the same pin and the report counts. It does not add a duplicate.
 7. After the eighth check the report card shows how many issues were found, how many were marked OK, and how many could not be tested. It names each problem and lists all eight checks. **Review issue** closes the report and takes you back to that fixture, labelled with the recorded problem, so you can pinch it and edit it. **Start over** clears everything.
 
-In the real version the eight fixtures would be the ones in your apartment. In the Lens Studio preview they are stand-ins built from simple primitives, placed in a ring around you at real heights. The smoke alarm is a ceiling puck with a bezel, vent rings and a test button. The CO alarm is a taller wall unit with a dark CO display and a test button. Each has an always-visible nameplate.
+In the real version the eight fixtures would be the ones in your apartment. In the Lens Studio preview they are stand-ins built from simple primitives, placed in a ring around you at real heights. The smoke alarm is a ceiling puck with a bezel, vent rings, a test button and a small ceiling plate. The CO alarm is a taller wall unit with a dark CO display, a test button and a wall plate, placed on a clear vertical wall by the door. Each has an always-visible nameplate.
 
 ## Run it in Lens Studio
 
@@ -81,7 +81,10 @@ Move-In Mark is a checklist, not legal advice.
 
 | Start | Results stay in place | One question | Help and source | Report |
 |---|---|---|---|---|
-| ![Start](devpost/screens/final-r3/01-start.png) | ![Spatial marks](devpost/screens/final-r3/02-spatial-marks.png) | ![Works, Problem, Couldn't test](devpost/screens/final-r3/03-works-problem.png) | ![Help](devpost/screens/final-r3/04-help-source.png) | ![Report](devpost/screens/final-r3/05-report.png) |
+| ![Start](devpost/screens/final-r4/01-start.png) | ![Spatial marks](devpost/screens/final-r4/02-spatial-marks.png) | ![Works, Problem, Couldn't test](devpost/screens/final-r4/03-works-problem.png) | ![Help](devpost/screens/final-r4/04-help-source.png) | ![Report](devpost/screens/final-r4/05-report.png) |
+| Smoke housing | Reasons | CO housing |
+|---|---|---|
+| ![Smoke housing](devpost/screens/final-r4/06-smoke-housing.png) | ![Reasons](devpost/screens/final-r4/07-reasons.png) | ![CO housing](devpost/screens/final-r4/08-co-housing.png) |
 
 ## Project layout
 
