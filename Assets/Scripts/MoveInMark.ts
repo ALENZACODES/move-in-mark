@@ -38,6 +38,8 @@ const BUTTON_SIZE = 130
 // Consistent card inner padding (cm) on every edge and consistent gap between stacked rows.
 const CARD_PAD = 3
 const ROW_GAP  = 1.5
+// Top problem-line centre Y inside the Report panel (reused in buildScene + finish for the bullet).
+const REPORT_FIRST_LINE_Y = -3.0
 
 // Brand colours (navy #011F5B, red #990000) as vec4 for mainPassOverrides.
 const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
@@ -120,6 +122,7 @@ export class MoveInMark extends BaseScriptComponent {
   private reportStatus!: Text3D
   private reportBody!: Text3D
   private reportItemTexts: Text3D[] = []   // per-line left-aligned pool
+  private reportBullet!: SceneObject        // red dot prefixed before the first problem line
   private startOverButton!: ButtonHandle
 
   onAwake(): void {
@@ -172,12 +175,14 @@ export class MoveInMark extends BaseScriptComponent {
 
     // -------- Start card (42 × 22 cm) — 1 m in front, a little below eye line.
     // Rows (top→bottom): Title(em 4.1), Body(em 2.28), Button(6). CARD_PAD=3, ROW_GAP=1.5.
-    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 42, 22, [
-      { text: "Move-In Mark", size: TITLE_SIZE, y: 5.95, color: this.navyMat, bold: true },
-      { text: "8 checks",     size: BODY_SIZE,  y: 1.26, color: this.navyMat, bold: false },
+    // Start card at height 23 cm so the BUTTON_SIZE "8 checks" subtitle (em 2.96) fits with
+    // CARD_PAD above the title and CARD_PAD below the Start button, both ROW_GAP=1.5 cm.
+    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 42, 23, [
+      { text: "Move-In Mark", size: TITLE_SIZE,  y: 6.45, color: this.navyMat, bold: true  },
+      { text: "8 checks",     size: BUTTON_SIZE, y: 1.42, color: this.navyMat, bold: false },
     ])
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
-      new vec3(0, -4.38, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
+      new vec3(0, -4.56, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
     // -------- Works / Problem card (38 × 18 cm) — Title + two side-by-side buttons.
     // Button widths (15 cm) give ≥ 2 cm horizontal padding around "Problem" at BUTTON_SIZE.
@@ -257,41 +262,67 @@ export class MoveInMark extends BaseScriptComponent {
     // Pool of up to 8 problem-item Text3D lines, each LEFT-ALIGNED (left edge at card pad).
     const panelLeftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
     const bodyEm = BODY_SIZE / 43.886      // ~2.28 cm line height
-    const firstLineY = -3.0                // top line centre
     for (let i = 0; i < 8; i++) {
       const lineObj = global.scene.createSceneObject(`ReportItem_${i}`)
       lineObj.setParent(panel)
-      lineObj.getTransform().setLocalPosition(new vec3(panelLeftPad, firstLineY - i * bodyEm, 1.0))
+      lineObj.getTransform().setLocalPosition(new vec3(panelLeftPad, REPORT_FIRST_LINE_Y - i * bodyEm, 1.0))
       const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.redMat, false)
       // Keep the Text3D's own anchor and size the layoutRect so we can measure width later.
       t.horizontalOverflow = HorizontalOverflow.Overflow
       lineObj.enabled = false
       this.reportItemTexts.push(t)
     }
+    // Red dot that prefixes the first problem line (sits to the left of the text; positioned in finish()).
+    this.reportBullet = global.scene.createSceneObject("ReportBullet")
+    this.reportBullet.setParent(panel)
+    const bulletVisual = this.reportBullet.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    bulletVisual.mesh = this.sphereMesh
+    bulletVisual.clearMaterials(); bulletVisual.addMaterial(this.redMat)
+    this.reportBullet.getTransform().setLocalScale(new vec3(1.2, 1.2, 1.2))
+    this.reportBullet.enabled = false
     this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
       new vec3(0, -9.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // --- Mini-room floor plan: 22 × 14 cm with 24 × 16 cm navy outline, tilted ~25°.
-    //     Smaller + flatter so its entire outline + all 8 pins sit well inside the SPECS
-    //     display FOV, with a visible gap (≥ 3 cm world) below the Report card.
-    //     Pins on a 4 × 2 grid: X ∈ {-7.5, -2.5, +2.5, +7.5}, Y ∈ {+3.5, -3.5}.
-    //     Pin spacing 5 cm horiz / 7 cm vert, pin diameter 1.8 cm → gap ≥ 3.2 cm; edge margin ≥ 3 cm.
+    // --- Mini-room floor plan: 18 × 10 cm white floor, framed by 4 navy bars of equal 0.7 cm
+    //     thickness (outer bounds ~19.4 × 11.4 cm) so every side reads the same width in the
+    //     image despite the -25° tilt foreshortening. Two 0.3 cm interior walls split the floor
+    //     into 4 rooms (one vertical at x=0, one horizontal at y=0) with 2 pins per room.
+    //     Pin positions: X ∈ {±6.5, ±2.5}, Y ∈ {+2.5, -3.5}. The asymmetric Y offsets equalise
+    //     the angular clearance between each pin row and its nearest floor edge after the tilt
+    //     (top row would otherwise look crowded because the floor top is farther from the camera).
+    //     Pin diameter 1.8 cm → each pin is ≥1.2 cm from any wall or outline edge, no overlap.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
     mini.getTransform().setLocalPosition(new vec3(0, -5.3, -70))
     mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.436, 0, 0))   // -25°
-    const miniOutline = this.makeRoundedRectMesh(20, 12, 2.0)
-    const outlineObj = this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
-    this.forceOnTop(outlineObj, 100)
     const miniFloorMesh = this.makeRoundedRectMesh(18, 10, 1.5)
     const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
-    this.forceOnTop(floorObj, 101)
-    const gridX = [-6.75, -2.25, 2.25, 6.75]
-    const gridY = [3, -3]
+    this.forceOnTop(floorObj, 100)
+    // Frame — 4 navy bars of equal thickness around the floor.
+    const FT = 0.7
+    const topBarMesh = this.makeRoundedRectMesh(18 + 2 * FT, FT, FT / 2)
+    const sideBarMesh = this.makeRoundedRectMesh(FT, 10 + 2 * FT, FT / 2)
+    this.forceOnTop(this.addMeshVisual(mini, "FrameTop",    topBarMesh,  this.navyMat, new vec3(0,  5 + FT / 2, 0.05)), 101)
+    this.forceOnTop(this.addMeshVisual(mini, "FrameBottom", topBarMesh,  this.navyMat, new vec3(0, -5 - FT / 2, 0.05)), 101)
+    this.forceOnTop(this.addMeshVisual(mini, "FrameLeft",   sideBarMesh, this.navyMat, new vec3(-9 - FT / 2, 0, 0.05)), 101)
+    this.forceOnTop(this.addMeshVisual(mini, "FrameRight",  sideBarMesh, this.navyMat, new vec3( 9 + FT / 2, 0, 0.05)), 101)
+    // Interior walls — thin navy quads flat on the floor, splitting it into 4 rooms.
+    const WT = 0.3
+    const vWallMesh = this.makeRoundedRectMesh(WT, 10, WT / 2)
+    const hWallMesh = this.makeRoundedRectMesh(18, WT, WT / 2)
+    this.forceOnTop(this.addMeshVisual(mini, "WallV", vWallMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
+    this.forceOnTop(this.addMeshVisual(mini, "WallH", hWallMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
+    // 8 pins — 2 per room, inside each quadrant. Pin Y values picked so the angular gap
+    // between the top pin row and the floor top edge equals the gap between the bottom row
+    // and the floor bottom edge (symmetric local Y gives unequal angular gaps under tilt
+    // because the bottom edge is closer to the camera and foreshortens less).
+    const pinPositions: [number, number][] = [
+      [-6.5,  2.1], [-2.5,  2.1], [ 2.5,  2.1], [ 6.5,  2.1],   // top row (rooms TL + TR)
+      [-6.5, -2.9], [-2.5, -2.9], [ 2.5, -2.9], [ 6.5, -2.9],   // bottom row (rooms BL + BR)
+    ]
     for (let i = 0; i < FIXTURES.length; i++) {
-      const col = i % 4
-      const row = i < 4 ? 0 : 1
-      const dotPos = new vec3(gridX[col], gridY[row], 1.0)
+      const [px, py] = pinPositions[i]
+      const dotPos = new vec3(px, py, 1.0)
       const green = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(1.8, 1.8, 1.8))
       const red = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(1.8, 1.8, 1.8))
       this.forceOnTop(green, 102)
@@ -582,6 +613,7 @@ export class MoveInMark extends BaseScriptComponent {
     this.worksProblemCard.enabled = false
     this.reasonsCard.enabled = false
     this.reportTable.enabled = false
+    this.reportBullet.enabled = false
     this.floorChevron.enabled = false
 
     for (const cp of this.checkpoints) {
@@ -760,18 +792,48 @@ export class MoveInMark extends BaseScriptComponent {
         t.sceneObject.enabled = false
       }
     }
-    // After a frame, measure each visible line and left-align it (anchor x = leftPad + w/2).
+    // After a frame, measure each line's width. For a failing report, build a centred
+    // "red dot + text" block (dot vertically on line 1; all lines left-align at the text
+    // column). For "All 8 checks passed." keep the simple left-aligned layout.
     const leftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
+    const hasFails = fails.length > 0
     const measure = this.createEvent("DelayedCallbackEvent")
     measure.bind(() => {
+      const bboxes: Rect[] = []
+      const widths: number[] = []
       for (let i = 0; i < visibleLines.length; i++) {
-        const t = this.reportItemTexts[i]
-        const bbox = t.getBoundingBox()
-        const w = bbox.right - bbox.left
-        if (w > 0) {
+        const bb = this.reportItemTexts[i].getBoundingBox()
+        bboxes.push(bb)
+        widths.push(bb.right - bb.left)
+      }
+      if (hasFails) {
+        // Fallback per spec: Text3D center-anchored (natural centre) so the PROBLEM LINE
+        // centres reliably on the card. The dot sits a fixed gap to the left of the text.
+        // Block centroid is offset by ~(dotDia + bulletGap)/2 but each line's TEXT is
+        // centred, which is the user-visible behaviour we care about on this card.
+        const dotDia = 1.2
+        const bulletGap = 1.0
+        this.reportBullet.enabled = true
+        const firstW = widths[0] > 0 ? widths[0] : 1
+        const dotX = -(firstW / 2 + bulletGap + dotDia / 2)
+        this.reportBullet.getTransform().setLocalPosition(
+          new vec3(dotX, REPORT_FIRST_LINE_Y, 1.5))
+        for (let i = 0; i < visibleLines.length; i++) {
+          if (widths[i] <= 0) continue
+          const t = this.reportItemTexts[i]
           const tr = t.sceneObject.getTransform()
           const p = tr.getLocalPosition()
-          tr.setLocalPosition(new vec3(leftPad + w / 2, p.y, p.z))
+          // Centre text geometrically: Text3D anchor = text geometric centre (bbox mid).
+          tr.setLocalPosition(new vec3(-(bboxes[i].left + widths[i] / 2), p.y, p.z))
+        }
+      } else {
+        this.reportBullet.enabled = false
+        for (let i = 0; i < visibleLines.length; i++) {
+          if (widths[i] <= 0) continue
+          const t = this.reportItemTexts[i]
+          const tr = t.sceneObject.getTransform()
+          const p = tr.getLocalPosition()
+          tr.setLocalPosition(new vec3(leftPad - bboxes[i].left, p.y, p.z))
         }
       }
     })
