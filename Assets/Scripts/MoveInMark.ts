@@ -298,14 +298,13 @@ export class MoveInMark extends BaseScriptComponent {
     const miniFloorMesh = this.makeRoundedRectMesh(18, 10, 1.5)
     const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(floorObj, 100)
-    // Frame — 4 navy bars of equal thickness around the floor.
+    // Frame — single rounded-rect RING mesh of equal 0.7 cm thickness all round. Inner
+    // corner radius matches the white floor's corner radius so the inner edge coincides
+    // with the floor and all four outer corners are concentric rounded curves.
     const FT = 0.7
-    const topBarMesh = this.makeRoundedRectMesh(18 + 2 * FT, FT, FT / 2)
-    const sideBarMesh = this.makeRoundedRectMesh(FT, 10 + 2 * FT, FT / 2)
-    this.forceOnTop(this.addMeshVisual(mini, "FrameTop",    topBarMesh,  this.navyMat, new vec3(0,  5 + FT / 2, 0.05)), 101)
-    this.forceOnTop(this.addMeshVisual(mini, "FrameBottom", topBarMesh,  this.navyMat, new vec3(0, -5 - FT / 2, 0.05)), 101)
-    this.forceOnTop(this.addMeshVisual(mini, "FrameLeft",   sideBarMesh, this.navyMat, new vec3(-9 - FT / 2, 0, 0.05)), 101)
-    this.forceOnTop(this.addMeshVisual(mini, "FrameRight",  sideBarMesh, this.navyMat, new vec3( 9 + FT / 2, 0, 0.05)), 101)
+    const FLOOR_R = 1.5
+    const frameMesh = this.makeRoundedRectRingMesh(18 + 2 * FT, 10 + 2 * FT, FLOOR_R + FT, FT)
+    this.forceOnTop(this.addMeshVisual(mini, "MiniFrame", frameMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
     // Interior walls — thin navy quads flat on the floor, splitting it into 4 rooms.
     const WT = 0.3
     const vWallMesh = this.makeRoundedRectMesh(WT, 10, WT / 2)
@@ -461,6 +460,65 @@ export class MoveInMark extends BaseScriptComponent {
 
   // Build a filled rounded-rectangle mesh in the XY plane facing +Z.
   // Center fan triangulation with `segments` arc samples per corner.
+  // Rounded-rect RING (hollow frame). Outer rect {outerWidthCm × outerHeightCm, outerRadiusCm}
+  // surrounding an inner rect {outerWidthCm - 2*thickness × outerHeightCm - 2*thickness,
+  // outerRadiusCm - thickness}. Triangulated as a strip between the two perimeters — no fill
+  // in the middle. 20 segments per corner by default.
+  private makeRoundedRectRingMesh(outerWidthCm: number, outerHeightCm: number,
+                                  outerRadiusCm: number, thicknessCm: number,
+                                  segments: number = 20): RenderMesh {
+    const hwO = outerWidthCm * 0.5
+    const hhO = outerHeightCm * 0.5
+    const rO = Math.min(outerRadiusCm, hwO, hhO)
+    const hwI = hwO - thicknessCm
+    const hhI = hhO - thicknessCm
+    const rI = Math.max(0.0001, rO - thicknessCm)
+
+    const builder = new MeshBuilder([
+      { name: "position", components: 3 },
+      { name: "normal",   components: 3 },
+      { name: "texture0", components: 2 },
+    ])
+    builder.topology = MeshTopology.Triangles
+    builder.indexType = MeshIndexType.UInt16
+
+    const verts: number[] = []
+    const buildCorner = (cx: number, cy: number, r: number, start: number) => {
+      for (let i = 0; i <= segments; i++) {
+        const a = start + (Math.PI / 2) * (i / segments)
+        const x = cx + r * Math.cos(a)
+        const y = cy + r * Math.sin(a)
+        const u = (x + hwO) / outerWidthCm
+        const v = (y + hhO) / outerHeightCm
+        verts.push(x, y, 0, 0, 0, 1, u, v)
+      }
+    }
+    // Outer perimeter: corners TR, TL, BL, BR — counter-clockwise walk.
+    buildCorner( hwO - rO,  hhO - rO, rO, 0)
+    buildCorner(-hwO + rO,  hhO - rO, rO, Math.PI / 2)
+    buildCorner(-hwO + rO, -hhO + rO, rO, Math.PI)
+    buildCorner( hwO - rO, -hhO + rO, rO, 3 * Math.PI / 2)
+    const perimCount = 4 * (segments + 1)
+    // Inner perimeter: same corners but with the inner centres and inner radius.
+    buildCorner( hwI - rI,  hhI - rI, rI, 0)
+    buildCorner(-hwI + rI,  hhI - rI, rI, Math.PI / 2)
+    buildCorner(-hwI + rI, -hhI + rI, rI, Math.PI)
+    buildCorner( hwI - rI, -hhI + rI, rI, 3 * Math.PI / 2)
+    builder.appendVerticesInterleaved(verts)
+
+    const indices: number[] = []
+    for (let i = 0; i < perimCount; i++) {
+      const next = (i + 1) % perimCount
+      const o0 = i, o1 = next
+      const i0 = perimCount + i, i1 = perimCount + next
+      indices.push(o0, o1, i0)
+      indices.push(o1, i1, i0)
+    }
+    builder.appendIndices(indices)
+    builder.updateMesh()
+    return builder.getMesh()
+  }
+
   private makeRoundedRectMesh(widthCm: number, heightCm: number, radiusCm: number, segments: number = 20): RenderMesh {
     const hw = widthCm * 0.5
     const hh = heightCm * 0.5
