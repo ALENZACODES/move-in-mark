@@ -28,15 +28,12 @@ const FIXTURES: FixtureConfig[] = [
   { kind: "damage",      title: "Walls and floors",  prompt: "Walls and floors: look for damage",     reasons: ["Hole or dent", "Stain", "Water damage"], isAlarm: false, azimuthDeg: 315, radiusCm: 180, heightCm: 40,  meshIdx: 5, size: new vec3(25, 20, 1) },
 ]
 
-const TORONTO_LINE = "Toronto: landlords must keep smoke and\nCO alarms working. Tell your landlord,\nor call 311. Source: toronto.ca"
+const TORONTO_LINE = "Toronto: landlords must keep smoke and CO alarms working. Call 311. Source: toronto.ca"
 
-// Three-level type scale: Title / Body / Button label. Toronto uses a smaller
-// Note caption because 3 lines of body-size legal text would push the card out
-// of a comfortable view.
+// Exactly three type levels: Title / Body / Button label. The Toronto note uses BODY_SIZE.
 const TITLE_SIZE  = 180
 const BODY_SIZE   = 100
 const BUTTON_SIZE = 130
-const NOTE_SIZE   = 55
 
 // Consistent card inner padding (cm) on every edge and consistent gap between stacked rows.
 const CARD_PAD = 3
@@ -154,10 +151,10 @@ export class MoveInMark extends BaseScriptComponent {
     this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
       new vec3(8.5, -2.6, 1.0), new vec3(15, 6, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
 
-    // -------- Reasons card (34 × 34 cm) — Title, 3 reason buttons, Toronto note.
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, 34, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 11.95, 1.0), TITLE_SIZE, this.navyMat)
-    const reasonYs = [6.15, 0.15, -5.85]
+    // -------- Reasons card (34 × 38 cm) — Title, 3 reason buttons, Toronto note at BODY_SIZE.
+    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, 38, [])
+    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 13.95, 1.0), TITLE_SIZE, this.navyMat)
+    const reasonYs = [8.15, 2.15, -3.85]
     for (let i = 0; i < 3; i++) {
       const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
         new vec3(0, reasonYs[i], 1.0), new vec3(28, 4.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
@@ -165,7 +162,10 @@ export class MoveInMark extends BaseScriptComponent {
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -11.48, 1.0), NOTE_SIZE, this.navyMat)
+    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -11.02, 1.0), BODY_SIZE, this.navyMat)
+    // Wrap the Toronto line to the card's inner width (34 cm card - 2×3 cm pad = 28 cm).
+    this.torontoText.horizontalOverflow = HorizontalOverflow.Wrap
+    this.torontoText.layoutRect = Rect.create(-14, 14, -3, 3)
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -183,16 +183,15 @@ export class MoveInMark extends BaseScriptComponent {
     this.reportTable.setParent(root)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
-    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Centre at eye-height area ~120 cm.
-    //     Rows: Title, navy STATUS PILL, BODY items list, BUTTON. CARD_PAD=3, ROW_GAP=1.5.
+    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card centred at eye level so its
+    //     top edge sits at +14 and its bottom at -14, leaving room for the mini-room below.
     const panel = global.scene.createSceneObject("ReportPanel")
     panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, -3, -110))
+    panel.getTransform().setLocalPosition(new vec3(0, 0, -110))
     panel.getTransform().setLocalRotation(quat.quatIdentity())
     const panelBgMesh = this.makeRoundedRectMesh(50, 28, 2.0)
     this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
     this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8.95, 1.0), TITLE_SIZE, this.navyMat)
-    // Wider status pill (26 cm) so "X of 8 OK" at BUTTON_SIZE fits with ≥ 3 cm side padding.
     const statusPillMesh = this.makeRoundedRectMesh(26, 7, 2.5)
     this.addMeshVisual(panel, "StatusPill", statusPillMesh, this.navyMat, new vec3(0, 2.5, 1.0))
     this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 2.5, 2.0), BUTTON_SIZE, this.whiteMat)
@@ -201,25 +200,26 @@ export class MoveInMark extends BaseScriptComponent {
     this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
       new vec3(0, -9.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // --- Mini-room floor plan: 24 × 16 cm rounded white rect with a thin navy outline, tilted
-    //     ~30° so it reads as a top-down room map. Ring radius 5 cm keeps all 8 pins inside the
-    //     preview's visible range after tilt, with ≥ 5 cm gap from the report card's bottom edge.
+    // --- Mini-room floor plan: 32 × 22 cm rounded white rect with navy outline, tilted ~35°.
+    //     Pins placed on a 4 × 2 grid: X ∈ {-9.6, -3.2, +3.2, +9.6}, Y ∈ {+3.67, -3.67}.
+    //     Fixture index → grid slot: 0,1,2,3 top row (L→R); 4,5,6,7 bottom row (L→R).
+    //     Pin spacing: 6.4 cm (X) / 7.34 cm (Y), both ≥ 3 cm. Edge margin ≥ 6.4 cm.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -31, -100))
-    mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.52, 0, 0))   // ~ -30°
-    const miniOutline = this.makeRoundedRectMesh(26, 18, 2.5)
+    mini.getTransform().setLocalPosition(new vec3(0, -28, -100))
+    mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.611, 0, 0))   // -35°
+    const miniOutline = this.makeRoundedRectMesh(34, 24, 2.5)
     this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
-    const miniFloorMesh = this.makeRoundedRectMesh(24, 16, 2.0)
+    const miniFloorMesh = this.makeRoundedRectMesh(32, 22, 2.0)
     this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
+    const gridX = [-9.6, -3.2, 3.2, 9.6]
+    const gridY = [3.67, -3.67]
     for (let i = 0; i < FIXTURES.length; i++) {
-      const cfg = FIXTURES[i]
-      const rad = cfg.azimuthDeg * Math.PI / 180
-      const dx = Math.sin(rad) * 5
-      const dy = Math.cos(rad) * 5   // +Y on the plan = "forward" from the user
-      const dotPos = new vec3(dx, dy, 1.0)
-      this.checkpoints[i].miniDotGreen = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(1.8, 1.8, 1.8))
-      this.checkpoints[i].miniDotRed = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(1.8, 1.8, 1.8))
+      const col = i % 4
+      const row = i < 4 ? 0 : 1
+      const dotPos = new vec3(gridX[col], gridY[row], 1.0)
+      this.checkpoints[i].miniDotGreen = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2.0, 2.0, 2.0))
+      this.checkpoints[i].miniDotRed = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2.0, 2.0, 2.0))
       this.checkpoints[i].miniDotGreen.enabled = false
       this.checkpoints[i].miniDotRed.enabled = false
     }
@@ -257,33 +257,34 @@ export class MoveInMark extends BaseScriptComponent {
     visual.clearMaterials(); visual.addMaterial(this.whiteMat)
     meshObj.getTransform().setLocalScale(cfg.size)
 
-    // Glow ring — a thin bright-white ring and a thin navy ring, both facing the user.
-    // Torus mesh's ring axis is Y by default, so the ring sits in XZ (edge-on from the user).
-    // Rotate the glowRing group to put the ring in XY (face-on). Fixture is already rotated Y(PI),
-    // and X(+PI/2) on the glowRing in the fixture's local frame composes to a ring whose
-    // symmetry axis points toward the camera (+Z world).
-    const maxDim = Math.max(cfg.size.x, cfg.size.y, cfg.size.z, 10)
-    const ringPlanar = maxDim * 1.6
-    const tubeThin = 0.9    // ~9 mm tube cross-section
+    // Glow ring — three layered discs (rounded rects with r=w/2) oriented to face the user.
+    // Visual result:  thin white outer rim (0.5 cm) + 3-cm-wide navy ring + white centre disc.
+    // The glowRing's Y(π) local rotation composes with the fixture's Y(π) rotation to identity,
+    // so each disc's default +Z normal points toward the camera (no edge-on viewing).
+    const haloRingR = 10.0
+    const navyOuterR = 9.5
+    const navyInnerR = 6.5
     const glowRing = global.scene.createSceneObject("GlowRing")
     glowRing.setParent(root)
-    glowRing.getTransform().setLocalPosition(new vec3(0, 0, 0))
-    glowRing.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
-    this.makeMesh(glowRing, "GlowHalo", this.torusMesh, this.whiteMat,
-      new vec3(0, 0, 0.1), new vec3(ringPlanar * 1.25, tubeThin, ringPlanar * 1.25))
-    this.makeMesh(glowRing, "GlowNavy", this.torusMesh, this.navyMat,
-      new vec3(0, 0, 0), new vec3(ringPlanar, tubeThin, ringPlanar))
+    glowRing.getTransform().setLocalPosition(new vec3(0, 0, 3))
+    glowRing.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
+    const haloDisc = this.makeRoundedRectMesh(haloRingR * 2, haloRingR * 2, haloRingR)
+    this.addMeshVisual(glowRing, "GlowHalo",  haloDisc, this.whiteMat, new vec3(0, 0, 0))
+    const navyDisc = this.makeRoundedRectMesh(navyOuterR * 2, navyOuterR * 2, navyOuterR)
+    this.addMeshVisual(glowRing, "GlowNavy",  navyDisc, this.navyMat,  new vec3(0, 0, 0.1))
+    const centerDisc = this.makeRoundedRectMesh(navyInnerR * 2, navyInnerR * 2, navyInnerR)
+    this.addMeshVisual(glowRing, "GlowInner", centerDisc, this.whiteMat, new vec3(0, 0, 0.2))
     glowRing.enabled = false
 
-    // Label — white rounded-rect card with navy text at BODY_SIZE, 3 cm inner padding.
-    // Raised so the halo ring never overlaps the card. Counter-rotated 180° Y for readability.
+    // Label — rounded white card with navy text at BODY_SIZE, 3 cm inner padding.
+    // Positioned at least 4 cm above the halo's top edge. Counter-rotated 180° Y for readability.
+    const labelCardH = 9    // 3 cm pad top + ~3 cm text + 3 cm pad bottom
+    const labelY = haloRingR + 4 + labelCardH / 2   // 10 + 4 + 4.5 = 18.5 cm above fixture centre
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
-    label.getTransform().setLocalPosition(new vec3(0, Math.max(16, cfg.size.y * 0.7 + 16), 3))
+    label.getTransform().setLocalPosition(new vec3(0, labelY, 3))
     label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
-    // Bg card first; text sits 1 cm in front so no bg mesh can occlude it.
-    // Card sized so a 34-char prompt at BODY_SIZE fits with 3 cm padding on left and right.
-    const labelBgMesh = this.makeRoundedRectMesh(48, 8.5, 2.0)
+    const labelBgMesh = this.makeRoundedRectMesh(50, labelCardH, 2.0)
     this.addMeshVisual(label, "LabelBg", labelBgMesh, this.whiteMat, new vec3(0, 0, 0))
     const labelTextObj = global.scene.createSceneObject("LabelText")
     labelTextObj.setParent(label)

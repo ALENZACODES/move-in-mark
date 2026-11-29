@@ -1599,7 +1599,7 @@
   Enabled: true
   ScriptAsset: !<reference> ea6cbe8e-59ce-44e9-9dec-17311e1f89bb
   ScriptInputsDefault:
-    uiFont: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1615,7 +1615,7 @@
       redMat: !<reference.Material> 61700ff0-b1b8-4fda-af36-353c738df325
       greenMat: !<reference.Material> b96e5102-8ee9-4739-9521-03e37d03db4b
       greyMat: !<reference.Material> a523111a-5409-4bf0-b088-0f88c3588206
-      uiFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      uiFont: !<reference.Font> e9465338-fd77-465f-bf60-e558cea47bbc
   ScriptTypes:
     "":
       {}
