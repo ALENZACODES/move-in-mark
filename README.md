@@ -4,7 +4,7 @@ Move-In Mark is a Spectacles Lens prototype for first-time renters. It guides ei
 
 Author: John Khan, Toronto, Ontario.
 
-![Start card](devpost/screens/final-r2/01-start.png)
+![Start card](devpost/screens/final-r3/01-start.png)
 
 ## Why glasses
 
@@ -28,12 +28,12 @@ On move-in day your hands are busy. You are pressing a smoke alarm test button, 
 1. Press **Start checks** on the start card.
 2. The current fixture glows with a white ring and a label that says what to test, for example "Smoke alarm · Check 1 of 8" and "Press the test button". Under that, a second line says "Then pinch the marker to record the result."
 3. Pinch the glowing fixture once you have tested it. A card asks the question for that fixture, with three answers: **Works**, **Problem**, and **Couldn't test**.
-4. **Works** drops a green pin on the fixture and moves you straight to the next check. A small chevron on the floor points to the next fixture when it is out of view. **Problem** shows three choices for that fixture, plus a **Back** button if you opened it by mistake. The two alarms also have a **Help & source** button. The help text is left aligned. Picking a choice drops a red pin and moves on.
+4. **Works** drops a green pin on the fixture and moves you straight to the next check. A small chevron on the floor points to the next fixture when it is out of view. **Problem** shows three choices for that fixture, plus a **Back** button if you opened it by mistake. The two alarms also have a **Help & source** button. That opens a page titled **CO alarm: What to do next** or **Smoke alarm: What to do next**, with a single **Back to problem choices** button. The left aligned body tells tenants to notify the landlord, and to call Toronto 311 for a referral to Toronto Fire Services if required working alarms are not provided. The CO page also says to leave the building and call 911 from outside if a carbon monoxide emergency is suspected, and both pages name their City of Toronto source. Picking a reason drops a red pin and moves on.
 5. **Couldn't test** records a separate "not tested" state, drops a distinct pin, and advances. It does not count as a pass or as an invented problem.
 6. You can pinch a finished pin to open the recorded result, then **Edit result** or **Keep result**. An edit updates the same pin and the report counts. It does not add a duplicate.
 7. After the eighth check the report card shows how many issues were found, how many were marked OK, and how many could not be tested. It names each problem and lists all eight checks. **Review issue** closes the report and takes you back to that fixture, labelled with the recorded problem, so you can pinch it and edit it. **Start over** clears everything.
 
-In the real version the eight fixtures would be the ones in your apartment. In the Lens Studio preview they are stand-ins built from simple primitives, placed in a ring around you at real heights.
+In the real version the eight fixtures would be the ones in your apartment. In the Lens Studio preview they are stand-ins built from simple primitives, placed in a ring around you at real heights. The smoke alarm is a ceiling puck with a bezel, vent rings and a test button. The CO alarm is a taller wall unit with a dark CO display and a test button. Each has an always-visible nameplate.
 
 ## Run it in Lens Studio
 
@@ -53,7 +53,7 @@ CLAD (Closed Loop Agentic Development) supplies Lens Studio-specific agents and 
 
 ## Tests
 
-The project uses LEAF, the Lens Studio test framework that ships with the project plugins. Seven scenarios cover the done criteria in the [design brief](devpost/design-brief.md) plus the Round 2 recovery and edge cases. All seven pass in the preview. The latest panel run is saved in [devpost/leaf-results-r2.txt](devpost/leaf-results-r2.txt).
+The project uses LEAF, the Lens Studio test framework that ships with the project plugins. Seven scenarios cover the done criteria in the [design brief](devpost/design-brief.md) plus the recovery and edge cases. All seven pass in the preview. The latest panel run, recorded 29 November 2026 at 2:44 PM America/Toronto, is saved in [devpost/leaf-results-r3.txt](devpost/leaf-results-r3.txt). A short evidence file at [devpost/build-evidence.md](devpost/build-evidence.md) connects the design brief, CLAD and MCP work, and the Lens implementation.
 
 | Scenario | What it checks |
 |---|---|
@@ -69,7 +69,7 @@ The scenarios live in `Assets/Scripts/scenarios/` and are registered in `Assets/
 
 ## Toronto sources
 
-The help text on the two alarm checks and the footer of the report say to notify the landlord about alarm problems, and to call 311 for Toronto Fire Services if required working alarms are not provided. The source is the City of Toronto smoke alarm and carbon monoxide alarm pages. It is based on these pages:
+The help pages on the two alarm checks are fixture-specific. Both tell tenants to notify the landlord promptly and to call Toronto 311 for a referral to Toronto Fire Services if required working alarms are not provided. The CO page also says to leave the building and call 911 from outside if a carbon monoxide emergency is suspected. Each page names its City of Toronto source. The report footer keeps a shorter Toronto line. These pages are based on:
 
 * City of Toronto, [Smoke Alarms](https://www.toronto.ca/community-people/public-safety-alerts/safety-tips-prevention/safety-equipment-devices/smoke-alarms/): landlords must keep smoke alarms in operating condition, and a tenant whose landlord does not provide working alarms can call 311 for a referral to Toronto Fire Services.
 * City of Toronto, [Carbon Monoxide Alarms](https://www.toronto.ca/community-people/public-safety-alerts/safety-tips-prevention/safety-equipment-devices/carbon-monoxide-alarms/): the same duties and the same 311 referral apply to carbon monoxide alarms.
@@ -81,7 +81,7 @@ Move-In Mark is a checklist, not legal advice.
 
 | Start | Results stay in place | One question | Help and source | Report |
 |---|---|---|---|---|
-| ![Start](devpost/screens/final-r2/01-start.png) | ![Spatial marks](devpost/screens/final-r2/02-spatial-marks.png) | ![Works, Problem, Couldn't test](devpost/screens/final-r2/03-works-problem.png) | ![Help](devpost/screens/final-r2/04-help-source.png) | ![Report](devpost/screens/final-r2/05-report.png) |
+| ![Start](devpost/screens/final-r3/01-start.png) | ![Spatial marks](devpost/screens/final-r3/02-spatial-marks.png) | ![Works, Problem, Couldn't test](devpost/screens/final-r3/03-works-problem.png) | ![Help](devpost/screens/final-r3/04-help-source.png) | ![Report](devpost/screens/final-r3/05-report.png) |
 
 ## Project layout
 

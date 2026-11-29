@@ -15,20 +15,20 @@ Move-In Mark is a Spectacles prototype for first-time renters. In Lens Studio Pr
 * The current fixture glows with a white ring and a short label, for example "Smoke alarm · Check 1 of 8" and "Press the test button". A second line tells you to pinch the marker once you have tested it.
 * After you test it, you pinch it. A card asks a fixture-specific question with three answers: **Works**, **Problem**, and **Couldn't test**.
 * **Works** pins it OK and the next fixture lights up on its own. **Problem** offers three specific choices for that fixture, such as "No sound", "Missing" or "Weak or chirping", plus **Back** if you need to return without recording a result.
-* On the two alarms, **Help & source** explains, in left aligned text, that Toronto tenants should notify the landlord about alarm problems and can call 311 for Toronto Fire Services if required working alarms are not provided.
+* On the two alarms, **Help & source** opens a page titled **CO alarm: What to do next** or **Smoke alarm: What to do next**. The left aligned body tells tenants to notify the landlord, and to call Toronto 311 for a referral to Toronto Fire Services if required working alarms are not provided. The CO page also says to leave the building and call 911 from outside if a carbon monoxide emergency is suspected, and both pages name their City of Toronto source. A single **Back to problem choices** button returns to the reason list.
 * **Couldn't test** records a distinct not-tested state and advances, so an unreachable fixture is not marked as a pass or as a guessed problem.
 * Pinching a finished pin opens **Edit result** and **Keep result**, so a recorded choice can be corrected in place.
 * At the end a report card shows how many issues were found, names each one, lists all eight checks, and repeats the Toronto guidance with its source. **Review issue** takes you back to the problem fixture. **Start over** clears the run.
 
 ## How I built it
 
-I planned the Lens with the Devpost Learn skill pack, which turned the idea into a design brief with testable done criteria. The Lens was then built in Lens Studio 5.25 through the CLAD plugin and the Lens Studio MCP, for the Spectacles Base Template with the Spectacles Interaction Kit. CLAD (Closed Loop Agentic Development) supplies Lens Studio-specific agents and skills to the coding assistant. The Lens Studio MCP server provides tools for working with the open project's scene, assets, scripts, Preview and Logger. The repository includes the planning brief, project instructions and seven registered LEAF scenarios that map the brief's acceptance criteria to checks in the preview.
+I began with the Devpost Learn skill pack, which produced a design brief and testable acceptance criteria in `devpost/design-brief.md`.
 
-* One TypeScript component, `MoveInMark.ts`, builds every fixture, card, button and the report from primitives and generated rounded meshes. There are no imported 3D models or images.
-* Interactions use the Spectacles Interaction Kit, with mouse input standing in for pinch selection in Lens Studio's Interactive Preview. Testing the interaction on Spectacles is a next step.
-* Seven LEAF scenarios drive the flow in the preview, including Back, Couldn't test, edit, review and the edge cases, and all seven pass.
-* The visual system uses one card width, one inset, two corner radii, four text sizes and three spacing steps, in navy #011F5B with red #990000 only for problems.
-* All text is set in Atkinson Hyperlegible, a free typeface designed for readability. Help text and other body copy are left aligned.
+I then used CLAD and the Lens Studio MCP to build and iterate on the Spectacles Lens in Lens Studio 5.25. The resulting TypeScript component, `Assets/Scripts/MoveInMark.ts`, creates the fixture stand-ins, interactive cards, spatial markers and final report.
+
+To validate the result, I used LEAF to run seven scenarios in Lens Studio Preview. They cover the normal walkthrough, problem recording, report consistency, restarting, rapid double selection, Back, Couldn't test, editing and returning to recorded issues.
+
+The repository includes the scenarios, their recorded results in `devpost/leaf-results-r3.txt`, and a development evidence file connecting the design brief, CLAD/MCP activity and resulting Lens implementation.
 
 ## Challenges I ran into
 
@@ -64,7 +64,7 @@ Lens Studio 5.25, Snap Spectacles, TypeScript, Spectacles Interaction Kit, UI Ki
 ## Image captions
 
 1. **01-start.png:** The start card. One tap on Start checks begins eight move-in checks for alarms, locks, taps and more.
-2. **02-spatial-marks.png:** The previous result stays beside its fixture while the next check becomes active. The smoke alarm is marked OK and the CO alarm is glowing.
+2. **02-spatial-marks.png:** Results remain at their fixture locations. The smoke alarm is marked OK; the CO alarm is the next active check. Both are simulated fixtures in Lens Studio Preview.
 3. **03-works-problem.png:** At the CO-alarm check, one question and three answers: Works, Problem, or Couldn't test.
-4. **04-help-source.png:** Help & source is left aligned. It explains the Toronto rule and how to call 311, with Back and Close help underneath.
+4. **04-help-source.png:** The help page is titled CO alarm: What to do next. The left aligned body covers the landlord, Toronto 311, 911, and the City of Toronto source, with one button: Back to problem choices.
 5. **05-report.png:** The move-in report. One issue found (CO alarm, No sound), all eight checks labelled, Review issue, and what to do next with its source.

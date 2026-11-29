@@ -39,6 +39,11 @@ const FIXTURES: FixtureConfig[] = [
 // R2: guidance qualified per the City of Toronto pages (notify the landlord first; 311 when
 // required working alarms are not provided). Full page titles live in the help view.
 const TORONTO_LINE = "Toronto: notify your landlord about alarm problems. If required working alarms aren't provided, call 311 for Toronto Fire Services.\nSource: City of Toronto, Smoke Alarms; Carbon Monoxide Alarms."
+
+// R3: help view copy is fixture-specific. The CO page includes the 911 emergency line;
+// the smoke page uses the matching heading and source without that paragraph.
+const HELP_SMOKE_BODY = "If your smoke alarm failed its test, notify your landlord promptly.\n\nIf required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.\n\nSource: City of Toronto, Smoke Alarms."
+const HELP_CO_BODY = "If your CO alarm failed its test, notify your landlord promptly.\n\nIf required working alarms are not provided, call Toronto 311 for a referral to Toronto Fire Services.\n\nIf you suspect a carbon monoxide emergency, leave the building and call 911 from outside.\n\nSource: City of Toronto, Carbon Monoxide Alarms."
 // Report footer: same guidance in three left-aligned lines that fit innerW at BODY.
 const TORONTO_LINES: [string, string, string] = [
   "Toronto: notify your landlord. If required",
@@ -120,6 +125,7 @@ interface Checkpoint {
   interactable: Interactable
   glowRing: SceneObject
   housing: SceneObject
+  nameplate: SceneObject      // R3: always-visible "Smoke alarm" / "CO alarm" tag on the stand-in
   label: SceneObject
   labelContext: Text3D        // v2: "<Title> - Check N of 8" CONTEXT size Regular navy
   labelInstruction: Text3D    // v2: instruction line BODY size Bold navy
@@ -224,6 +230,7 @@ export class MoveInMark extends BaseScriptComponent {
   private reasonRows!: SceneObject
   private reasonsBackButton!: ButtonHandle
   private reasonsHelpLabel: Text3D | null = null
+  private reasonsHelpBackButton!: ButtonHandle  // R3: single "Back to problem choices" while help is open
   private editCard!: SceneObject
   private editContext!: Text3D
   private editHeading!: Text3D
@@ -506,15 +513,30 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsHelpLabel = this.findLabel(this.reasonsHelpButton)
     // Help view: replaces the three reason rows while open, so the card never grows past the
     // display's field of view. Left-aligned, wrapped BODY text with the full page titles.
-    this.helpShiftCm = 0
+    this.helpShiftCm = 11
+    // R3: CO help adds a 911 paragraph, so this view needs more height than the three
+    // reason rows. Grow the card downward (the top stays pinned) and sit the single
+    // back button under the wrapped body so it no longer covers the source line.
+    const HELP_EXTRA = 11
+    const helpH = rowsH + HELP_EXTRA
     this.reasonsHelpExt = global.scene.createSceneObject("ReasonsHelpExt")
     this.reasonsHelpExt.setParent(this.reasonsCard)
+    this.addMeshVisual(this.reasonsHelpExt, "ReasonsHelpExtBg",
+      this.makeRoundedRectMesh(CARD_W, RSN_H + HELP_EXTRA, CARD_RADIUS),
+      this.navyMat, new vec3(0, -HELP_EXTRA / 2, 0.02))
     this.reasonsHelpExt.enabled = false
     const helpTextObj = global.scene.createSceneObject("ReasonsHelpText")
     helpTextObj.setParent(this.reasonsCard)
-    helpTextObj.getTransform().setLocalPosition(new vec3(0, rowsTopY - rowsH / 2, 1.0))
-    this.torontoText = this.addWrappedText(helpTextObj, TORONTO_LINE, BODY_SIZE, false, textW_c, rowsH)
+    helpTextObj.getTransform().setLocalPosition(new vec3(0, rowsTopY - helpH / 2, 1.0))
+    this.torontoText = this.addWrappedText(helpTextObj, TORONTO_LINE, BODY_SIZE, false, textW_c, helpH)
     helpTextObj.enabled = false
+    // R3: one button while help is open, returning to the problem choices. Back and
+    // Help & source are hidden in that view so the destinations stay obvious.
+    const helpSecY = rowsTopY - helpH - SPACE_MD - SEC_H / 2
+    this.reasonsHelpBackButton = this.makeSecondaryButton(
+      this.reasonsCard, "ReasonsHelpBackButton", "Back to problem choices",
+      new vec3(0, helpSecY, 1.0), new vec3(innerW_c, SEC_H, 1), LABEL_SIZE)
+    this.reasonsHelpBackButton.root.enabled = false
 
     // ---- Edit card: opened by pinching a fixture that already has a result.
     const ED_H = CARD_PAD + ctxEm + SPACE_SM + qH + SPACE_MD + SPACE_MD + BTN_HEIGHT + CARD_PAD
@@ -833,9 +855,13 @@ export class MoveInMark extends BaseScriptComponent {
     if (puckVisual) puckVisual.mainPassOverrides = { baseColor: PUCK_COL, depthTest: false, depthWrite: false }
     if (puckVisual) puckVisual.renderOrder = 108
     if (cfg.kind === "smoke") {
-      // Smoke alarm housing detail: two vent rings and a raised central test button.
+      // R3: circular ceiling detector — outer bezel, two vent rings, raised test button.
       const VENT_COL = new vec4(0.66, 0.68, 0.75, 1)
       const BUTTON_COL = new vec4(0.80, 0.82, 0.87, 1)
+      const BEZEL_COL = new vec4(0.55, 0.57, 0.63, 1)
+      const bezel = this.addMeshVisual(housing, "SmokeBezel",
+        this.makeRoundedRectRingMesh(10.8, 10.8, 5.4, 0.45), this.greyMat, new vec3(0, 0, 0.02))
+      this.forceOnTop(bezel, 109); this.tint(bezel, BEZEL_COL)
       const vent1 = this.addMeshVisual(housing, "SmokeVentOuter",
         this.makeRoundedRectRingMesh(8.0, 8.0, 4.0, 0.25), this.greyMat, new vec3(0, 0, 0.04))
       this.forceOnTop(vent1, 109); this.tint(vent1, VENT_COL)
@@ -847,11 +873,42 @@ export class MoveInMark extends BaseScriptComponent {
       this.forceOnTop(testBtn, 111); this.tint(testBtn, BUTTON_COL)
     }
     if (cfg.kind === "co") {
+      // R3: taller wall-mounted detector with a dark display window and a lower test button.
+      const BODY_COL = new vec4(0.82, 0.84, 0.88, 1)
+      const DISP_COL = new vec4(0.18, 0.20, 0.24, 1)
+      const BTN_COL = new vec4(0.70, 0.72, 0.78, 1)
+      const body = this.addMeshVisual(housing, "CoBody",
+        this.makeRoundedRectMesh(8.0, 12.0, 1.0), this.greyMat, new vec3(0, 0, 0.02))
+      this.forceOnTop(body, 109); this.tint(body, BODY_COL)
+      const display = this.addMeshVisual(housing, "CoDisplay",
+        this.makeRoundedRectMesh(5.6, 3.4, 0.4), this.navyMat, new vec3(0, 2.4, 0.08))
+      this.forceOnTop(display, 111); this.tint(display, DISP_COL)
+      const testBtn = this.addMeshVisual(housing, "CoTestButton",
+        this.makeRoundedRectMesh(2.4, 2.4, 1.2), this.greyMat, new vec3(0, -4.2, 0.08))
+      this.forceOnTop(testBtn, 111); this.tint(testBtn, BTN_COL)
       const coObj = global.scene.createSceneObject("CoText")
       coObj.setParent(housing)
-      coObj.getTransform().setLocalPosition(new vec3(0, -2.6, 0.2))
-      const coT = this.addTextDirect(coObj, "CO", 70, this.navyMat, true)
+      coObj.getTransform().setLocalPosition(new vec3(0, 2.4, 0.16))
+      const coT = this.addTextDirect(coObj, "CO", 64, this.whiteMat, true)
       ;(coT as unknown as { renderOrder: number }).renderOrder = 114
+    }
+    // R3: a small always-visible name tag on the smoke and CO stand-ins, so each marker
+    // still reads as that fixture after its instruction card has been dismissed.
+    let nameplate = global.scene.createSceneObject("Nameplate")
+    nameplate.setParent(housing)
+    nameplate.enabled = cfg.kind === "smoke" || cfg.kind === "co"
+    if (cfg.kind === "smoke" || cfg.kind === "co") {
+      const tagW = cfg.kind === "smoke" ? 22 : 18
+      const tagH = 4.2
+      nameplate.getTransform().setLocalPosition(new vec3(0, cfg.kind === "co" ? -8.6 : -7.4, 0.2))
+      const tagBg = this.addMeshVisual(nameplate, "NameplateBg",
+        this.makeRoundedRectMesh(tagW, tagH, 0.8), this.navyMat, new vec3(0, 0, 0))
+      this.forceOnTop(tagBg, 114)
+      const tagTextObj = global.scene.createSceneObject("NameplateText")
+      tagTextObj.setParent(nameplate)
+      tagTextObj.getTransform().setLocalPosition(new vec3(0, 0, 0.15))
+      const tagT = this.addTextDirect(tagTextObj, cfg.title, BODY_SIZE, this.whiteMat, true)
+      ;(tagT as unknown as { renderOrder: number }).renderOrder = 116
     }
     // White focus ring around the centre LED.
     const focusOuterR = cfg.kind === "smoke" ? 1.9 : 1.1
@@ -940,6 +997,7 @@ export class MoveInMark extends BaseScriptComponent {
       interactable,
       glowRing,
       housing,
+      nameplate,
       label,
       labelContext,
       labelInstruction,
@@ -1513,6 +1571,7 @@ export class MoveInMark extends BaseScriptComponent {
     this.bindButton(this.reasonsBackButton, () => this.onBackPressed())
     this.bindButton(this.startOverButton, () => this.onStartOverPressed())
     this.bindButton(this.reasonsHelpButton, () => this.onHelpPressed())
+    this.bindButton(this.reasonsHelpBackButton, () => this.setHelpVisible(false))
     this.bindButton(this.editButton, () => this.onEditPressed())
     this.bindButton(this.keepButton, () => this.onKeepPressed())
     this.bindButton(this.reportReviewButton, () => this.onReviewPressed())
@@ -1749,9 +1808,27 @@ export class MoveInMark extends BaseScriptComponent {
     if (this.reasonRows) this.reasonRows.enabled = !visible
     this.reasonsHelpExt.enabled = visible
     this.torontoText.sceneObject.enabled = visible
-    if (this.reasonsHelpLabel) {
-      this.reasonsHelpLabel.text = visible ? "Close help" : "Help & source"
+    const idx = this.activeIdx()
+    const isAlarm = idx >= 0 && idx < this.checkpoints.length && this.checkpoints[idx].cfg.isAlarm
+    const isCo = isAlarm && this.checkpoints[idx].cfg.kind === "co"
+    this.reasonsBackButton.root.enabled = !visible
+    this.reasonsHelpButton.root.enabled = !visible && isAlarm
+    this.reasonsHelpBackButton.root.enabled = visible
+    const headerTextXLocal = -CARD_W / 2 + TEXT_X_OFFSET
+    if (visible) {
+      this.reasonsHeading.text = isCo ? "CO alarm: What to do next" : "Smoke alarm: What to do next"
+      this.torontoText.text = isCo ? HELP_CO_BODY : HELP_SMOKE_BODY
+    } else {
+      this.reasonsHeading.text = "What went wrong?"
     }
+    this.leftAlignText(this.reasonsHeading, headerTextXLocal)
+    if (this.reasonsHelpLabel) this.reasonsHelpLabel.text = "Help & source"
+    if (this.reasonsBaseY === null) {
+      this.reasonsBaseY = this.reasonsCard.getTransform().getLocalPosition().y
+    }
+    const rp = this.reasonsCard.getTransform().getLocalPosition()
+    this.reasonsCard.getTransform().setLocalPosition(
+      new vec3(rp.x, this.reasonsBaseY + (visible ? this.helpShiftCm : 0), rp.z))
   }
 
   private recordResult(res: CheckResult): void {
