@@ -91,6 +91,11 @@ export class MoveInMark extends BaseScriptComponent {
   @input @allowUndefined uiFont: Font
   @input @allowUndefined uiFontBold: Font
 
+  // Capture mode: auto-advance on start to a specific state so headless capture
+  // can grab the desired screen without relying on LEAF scenarios that reset.
+  // Values: "" (idle/start), "firstGlow", "worksCard", "reasons", "report"
+  @input @allowUndefined captureMode: string
+
   // Runtime
   private checkpoints: Checkpoint[] = []
   private state: FlowState = "idle"
@@ -124,6 +129,36 @@ export class MoveInMark extends BaseScriptComponent {
   private onStart(): void {
     this.buildScene()
     this.resetFlow()
+    this.applyCaptureMode()
+  }
+
+  // Drive the lens directly to a target screen for headless capture.
+  private applyCaptureMode(): void {
+    const m = (this.captureMode || "").trim()
+    if (m === "" || m === "idle") return
+    // Start → first fixture glow
+    this.simulatePinchStart()
+    if (m === "firstGlow") return
+    // Advance to works/problem card for fixture 0
+    this.simulatePinchFixture(0)
+    if (m === "worksCard") return
+    // Press Problem → reasons card
+    this.simulatePinchProblem()
+    if (m === "reasons") return
+    // Jump directly to the report screen with the C5 result mix: fixture 1 = problem,
+    // all others = works. Bypasses the 0.7s per-step advance delay used in normal flow.
+    for (let i = 0; i < this.checkpoints.length; i++) {
+      const ok = i !== 1
+      this.results[i] = { ok, reason: ok ? undefined : this.checkpoints[i].cfg.reasons[0] }
+      const cp = this.checkpoints[i]
+      cp.pinGreen.enabled = ok
+      cp.pinRed.enabled = !ok
+      cp.glowRing.enabled = false
+      cp.label.enabled = false
+    }
+    this.reasonsCard.enabled = false
+    this.worksProblemCard.enabled = false
+    this.finish()
   }
 
   // --------------- scene construction ---------------
@@ -172,12 +207,15 @@ export class MoveInMark extends BaseScriptComponent {
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    // Toronto note: anchor placed so the top of the 4-line text sits ROW_GAP below Btn3's bottom.
+    // Toronto note: anchor placed so the VISIBLE top of the 4-line text sits a clear 1.5 cm
+    // below Btn3's bottom. Atkinson's ascender extends above our em-based block estimate, so
+    // an extra TORONTO_LEAD_CM push is needed to keep the first line from touching the button.
     const btn3Bottom = reasonYs[2] - 2.25
     const torontoLines = 4
     const torontoLineH = BODY_SIZE / 43.886    // em in cm for size 100 → 2.28
     const torontoBlockH = torontoLines * torontoLineH
-    const torontoTopY = btn3Bottom - ROW_GAP    // top of the text block
+    const TORONTO_LEAD_CM = 1.5                // extra clearance for Atkinson ascender
+    const torontoTopY = btn3Bottom - ROW_GAP - TORONTO_LEAD_CM
     const torontoAnchorY = torontoTopY - torontoBlockH / 2
     this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "",
       new vec3(0, torontoAnchorY, 1.0), BODY_SIZE, this.navyMat)
@@ -200,11 +238,11 @@ export class MoveInMark extends BaseScriptComponent {
     this.reportTable.setParent(root)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
-    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card lifted so its bottom edge
-    //     is well above the sideboard line and leaves clear room for the mini-room below.
+    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card lifted further so its bottom
+    //     edge stays well inside the SPECS display FOV, leaving clear room for the mini-room.
     const panel = global.scene.createSceneObject("ReportPanel")
     panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 6, -110))
+    panel.getTransform().setLocalPosition(new vec3(0, 10, -110))
     panel.getTransform().setLocalRotation(quat.quatIdentity())
     const panelBgMesh = this.makeRoundedRectMesh(50, 28, 2.0)
     this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
@@ -233,28 +271,29 @@ export class MoveInMark extends BaseScriptComponent {
     this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
       new vec3(0, -9.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // --- Mini-room floor plan: 26 × 18 cm rounded white rect with navy outline, tilted ~35°.
-    //     Pins on a 4 × 2 grid: X ∈ {-9, -3, +3, +9}, Y ∈ {+5, -5}.
-    //     Pin spacing: 6 cm horiz, 10 cm vert → ≥ 2.5 cm apart. Edge margin 4 cm → ≥ 2 cm.
-    //     Mini-room is parented to a group raised so its top edge stays ≥ 3 cm below the card.
+    // --- Mini-room floor plan: 22 × 14 cm with 24 × 16 cm navy outline, tilted ~25°.
+    //     Smaller + flatter so its entire outline + all 8 pins sit well inside the SPECS
+    //     display FOV, with a visible gap (≥ 3 cm world) below the Report card.
+    //     Pins on a 4 × 2 grid: X ∈ {-7.5, -2.5, +2.5, +7.5}, Y ∈ {+3.5, -3.5}.
+    //     Pin spacing 5 cm horiz / 7 cm vert, pin diameter 1.8 cm → gap ≥ 3.2 cm; edge margin ≥ 3 cm.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -18, -75))
-    mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.611, 0, 0))   // -35°
-    const miniOutline = this.makeRoundedRectMesh(28, 20, 2.0)
+    mini.getTransform().setLocalPosition(new vec3(0, -18, -70))
+    mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.436, 0, 0))   // -25°
+    const miniOutline = this.makeRoundedRectMesh(24, 16, 2.0)
     const outlineObj = this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
     this.forceOnTop(outlineObj, 100)
-    const miniFloorMesh = this.makeRoundedRectMesh(26, 18, 1.5)
+    const miniFloorMesh = this.makeRoundedRectMesh(22, 14, 1.5)
     const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(floorObj, 101)
-    const gridX = [-9, -3, 3, 9]
-    const gridY = [5, -5]
+    const gridX = [-7.5, -2.5, 2.5, 7.5]
+    const gridY = [3.5, -3.5]
     for (let i = 0; i < FIXTURES.length; i++) {
       const col = i % 4
       const row = i < 4 ? 0 : 1
       const dotPos = new vec3(gridX[col], gridY[row], 1.0)
-      const green = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2.0, 2.0, 2.0))
-      const red = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2.0, 2.0, 2.0))
+      const green = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(1.8, 1.8, 1.8))
+      const red = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(1.8, 1.8, 1.8))
       this.forceOnTop(green, 102)
       this.forceOnTop(red, 102)
       this.checkpoints[i].miniDotGreen = green
@@ -330,7 +369,7 @@ export class MoveInMark extends BaseScriptComponent {
     const labelDistanceRatio = 1.4
     const labelFontSize = Math.round(BODY_SIZE * labelDistanceRatio)   // ≈140
     const labelCardH = 11                      // 3 cm pad top + ~em + 3 cm pad bottom at size 140
-    const labelCardW = 62                      // fits 34-char prompt at size 140 with 3 cm padding
+    const labelCardW = 50                      // kept inside the SPECS display FOV; text has ~3 cm padding at size 140
     const labelY = haloRingR + 4 + labelCardH / 2
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)

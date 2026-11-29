@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     boxMesh: false
+    captureMode: false
     cylinderMesh: false
     discMesh: false
     greenMat: false
@@ -64,6 +65,7 @@
       greyMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
       uiFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
       uiFontBold: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      captureMode: ""
   ScriptTypes:
     -
       {}
@@ -81,3 +83,4 @@
     - // @input Asset.Material greyMat
     - // @input Asset.Font uiFont
     - // @input Asset.Font uiFontBold
+    - // @input string captureMode
