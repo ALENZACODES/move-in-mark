@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/1895ed35-a324-4481-8f64-3920ead078ff>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> ea6cbe8e-59ce-44e9-9dec-17311e1f89bb
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> ea6cbe8e-59ce-44e9-9dec-17311e1f89bb
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> a4cc6c08-aa5a-44ea-a5cf-dafa3096f873
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/a4cc6c08-aa5a-44ea-a5cf-dafa3096f873>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 57be6968-9dc0-4038-a854-2fa01ade65fb
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    boxMesh: false
+    cylinderMesh: false
+    discMesh: false
+    greenMat: false
+    greyMat: false
+    navyMat: false
+    planeMesh: false
+    redMat: false
+    sphereMesh: false
+    torusMesh: false
+    uiFont: false
+    whiteMat: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - boxMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      sphereMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      cylinderMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      discMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      torusMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      planeMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      whiteMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      navyMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      redMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      greenMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      greyMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      uiFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input Asset.RenderMesh boxMesh
+    - // @input Asset.RenderMesh sphereMesh
+    - // @input Asset.RenderMesh cylinderMesh
+    - // @input Asset.RenderMesh discMesh
+    - // @input Asset.RenderMesh torusMesh
+    - // @input Asset.RenderMesh planeMesh
+    - // @input Asset.Material whiteMat
+    - // @input Asset.Material navyMat
+    - // @input Asset.Material redMat
+    - // @input Asset.Material greenMat
+    - // @input Asset.Material greyMat
+    - // @input Asset.Font uiFont
