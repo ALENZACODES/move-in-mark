@@ -62,6 +62,8 @@ const REPORT_FIRST_LINE_Y = -3.0
 
 // Light grey divider colour (#D9DCE3) applied via mainPassOverrides on the shared greyMat.
 const DIVIDER_COL = new vec4(0.851, 0.863, 0.890, 1)
+// Alarm puck colour (#E6E8EE) applied via mainPassOverrides on the shared greyMat.
+const PUCK_COL    = new vec4(0.902, 0.910, 0.933, 1)
 
 // Brand colours (navy #011F5B, red #990000) as vec4 for mainPassOverrides.
 const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
@@ -78,7 +80,9 @@ interface Checkpoint {
   interactable: Interactable
   glowRing: SceneObject
   label: SceneObject
-  labelText: Text3D
+  labelContext: Text3D        // v2: "<Title> - Check N of 8" CONTEXT size Regular navy
+  labelInstruction: Text3D    // v2: instruction line BODY size Bold navy
+  labelText: Text3D           // legacy alias → labelInstruction (older callers only)
   pinGreen: SceneObject
   pinRed: SceneObject
   miniDotGreen: SceneObject
@@ -460,7 +464,9 @@ export class MoveInMark extends BaseScriptComponent {
 
     const interactable = root.createComponent(Interactable.getTypeName()) as Interactable
 
-    // Mesh (child, carries the per-primitive scale)
+    // Mesh (child, carries the per-primitive scale). v2 keeps the SceneObject for continuity
+    // but DISABLES its visual — the alarm puck + stroke ring IS the fixture now. The root
+    // interactable/collider still covers the padded fixture volume for LEAF.
     const meshAsset = [this.boxMesh, this.sphereMesh, this.cylinderMesh, this.discMesh, this.torusMesh, this.planeMesh][cfg.meshIdx]
     const meshObj = global.scene.createSceneObject("Mesh")
     meshObj.setParent(root)
@@ -468,44 +474,73 @@ export class MoveInMark extends BaseScriptComponent {
     visual.mesh = meshAsset
     visual.clearMaterials(); visual.addMaterial(this.whiteMat)
     meshObj.getTransform().setLocalScale(cfg.size)
+    meshObj.enabled = false
 
-    // Glow ring — three layered discs (rounded rects with r=w/2) oriented to face the user.
-    // Visual result:  thin white outer rim (0.5 cm) + 3-cm-wide navy ring + white centre disc.
-    // The glowRing's Y(π) local rotation composes with the fixture's Y(π) rotation to identity,
-    // so each disc's default +Z normal points toward the camera (no edge-on viewing).
-    const haloRingR = 10.0
-    const navyOuterR = 9.5
-    const navyInnerR = 6.5
+    // v2 Indicator — the alarm puck + a thin WHITE stroke ring (transparent centre) + a
+    // subordinate thin navy accent ring. No filled navy donut and no opaque white centre.
+    // Dimensions are picked so the stroke ring reads at ~120 to 140 px diameter at the
+    // capture scale (~10 px/cm at the fixture distance), stroke ~5 mm world ≈ 5 px image.
     const glowRing = global.scene.createSceneObject("GlowRing")
     glowRing.setParent(root)
     glowRing.getTransform().setLocalPosition(new vec3(0, 0, 3))
     glowRing.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
-    const haloDisc = this.makeRoundedRectMesh(haloRingR * 2, haloRingR * 2, haloRingR)
-    this.addMeshVisual(glowRing, "GlowHalo",  haloDisc, this.whiteMat, new vec3(0, 0, 0))
-    const navyDisc = this.makeRoundedRectMesh(navyOuterR * 2, navyOuterR * 2, navyOuterR)
-    this.addMeshVisual(glowRing, "GlowNavy",  navyDisc, this.navyMat,  new vec3(0, 0, 0.1))
-    const centerDisc = this.makeRoundedRectMesh(navyInnerR * 2, navyInnerR * 2, navyInnerR)
-    this.addMeshVisual(glowRing, "GlowInner", centerDisc, this.whiteMat, new vec3(0, 0, 0.2))
+    // Alarm puck — a slightly raised light-grey disc with a small navy LED dot, meant to
+    // read as the actual detector/control the wearer should interact with. Puck 10 cm leaves
+    // room for the stroke ring to stay within the 120..140 px target at the capture scale.
+    const puckR = 5.0
+    const puckObj = this.addMeshVisual(glowRing, "Puck",
+      this.makeRoundedRectMesh(puckR * 2, puckR * 2, puckR), this.greyMat, new vec3(0, 0, 0))
+    const puckVisual = puckObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (puckVisual) puckVisual.mainPassOverrides = { baseColor: PUCK_COL }
+    this.addMeshVisual(glowRing, "PuckLED",
+      this.makeRoundedRectMesh(1.0, 1.0, 0.5), this.navyMat, new vec3(0, 0, 0.05))
+    // White stroke ring — primary indicator. Transparent middle (ring mesh, not filled).
+    const strokeOuterR = 6.0
+    const strokeThk    = 0.4
+    this.addMeshVisual(glowRing, "StrokeRing",
+      this.makeRoundedRectRingMesh(strokeOuterR * 2, strokeOuterR * 2, strokeOuterR, strokeThk),
+      this.whiteMat, new vec3(0, 0, 0.1))
+    // Subordinate thin navy accent — just outside the white stroke.
+    const accentOuterR = 6.7
+    this.addMeshVisual(glowRing, "AccentRing",
+      this.makeRoundedRectRingMesh(accentOuterR * 2, accentOuterR * 2, accentOuterR, 0.2),
+      this.navyMat, new vec3(0, 0, 0.15))
     glowRing.enabled = false
 
-    // Label — rounded white card with navy text. The label floats 1.4 m from the user (farther
-    // than the cards which sit ~1 m away), so the font + card dimensions are scaled up by the
-    // 1.4× distance ratio to match the perceived size of "8 checks" on the start card.
-    const labelDistanceRatio = 1.4
-    const labelFontSize = Math.round(BODY_SIZE * labelDistanceRatio)   // ≈140
-    const labelCardH = 11                      // 3 cm pad top + ~em + 3 cm pad bottom at size 140
-    const labelCardW = 50                      // kept inside the SPECS display FOV; text has ~3 cm padding at size 140
-    const labelY = haloRingR + 4 + labelCardH / 2
+    // v2 Label — rounded white card (BTN_RADIUS corners, CARD_PAD horizontal pad). Two levels:
+    // CONTEXT line (small Regular navy) + INSTRUCTION line (BODY Bold navy). A thin white
+    // leader line drops from the label's bottom-centre to the stroke ring's top. Facing the
+    // camera is handled by the glowRing/label's Y(π) rotation composing with the fixture rot.
+    const contextEm   = CONTEXT_SIZE / 43.886  // ≈1.6 cm
+    const instrEm     = BODY_SIZE / 43.886      // ≈2.05 cm
+    const labelPadV   = CARD_PAD                // 3.2 cm vertical pad
+    const labelLineGap = SPACE_MD               // 2.4 cm between context and instruction
+    const labelCardH  = labelPadV * 2 + contextEm + labelLineGap + instrEm
+    const labelCardW  = 42
+    const labelY      = strokeOuterR + SPACE_LG + labelCardH / 2
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
     label.getTransform().setLocalPosition(new vec3(0, labelY, 3))
     label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
-    const labelBgMesh = this.makeRoundedRectMesh(labelCardW, labelCardH, 2.0)
-    this.addMeshVisual(label, "LabelBg", labelBgMesh, this.whiteMat, new vec3(0, 0, 0))
-    const labelTextObj = global.scene.createSceneObject("LabelText")
-    labelTextObj.setParent(label)
-    labelTextObj.getTransform().setLocalPosition(new vec3(0, 0, 1.0))
-    const labelText = this.addTextDirect(labelTextObj, "", labelFontSize, this.navyMat)
+    this.addMeshVisual(label, "LabelBg",
+      this.makeRoundedRectMesh(labelCardW, labelCardH, BTN_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+    const ctxY   = labelCardH / 2 - labelPadV - contextEm / 2
+    const instrY = -labelCardH / 2 + labelPadV + instrEm / 2
+    const contextObj = global.scene.createSceneObject("LabelContext")
+    contextObj.setParent(label)
+    contextObj.getTransform().setLocalPosition(new vec3(0, ctxY, 1.0))
+    const labelContext = this.addTextDirect(contextObj, "", CONTEXT_SIZE, this.navyMat, false)
+    const instrObj = global.scene.createSceneObject("LabelInstruction")
+    instrObj.setParent(label)
+    instrObj.getTransform().setLocalPosition(new vec3(0, instrY, 1.0))
+    const labelInstruction = this.addTextDirect(instrObj, "", BODY_SIZE, this.navyMat, true)
+    // Thin white leader line from the label's bottom-centre down to the stroke ring's top.
+    const leaderGapCm = labelY - labelCardH / 2 - strokeOuterR   // free space between them
+    const leaderThk   = 0.4
+    const leader = this.addMeshVisual(label, "LabelLeader",
+      this.makeRoundedRectMesh(leaderThk, leaderGapCm, leaderThk / 2),
+      this.whiteMat, new vec3(0, -labelCardH / 2 - leaderGapCm / 2, 0))
+    void leader
     label.enabled = false
 
     // Pins — small discs in front of the fixture
@@ -522,7 +557,9 @@ export class MoveInMark extends BaseScriptComponent {
       interactable,
       glowRing,
       label,
-      labelText,
+      labelContext,
+      labelInstruction,
+      labelText: labelInstruction,  // legacy alias
       pinGreen,
       pinRed,
       miniDotGreen: null as unknown as SceneObject,
@@ -930,7 +967,8 @@ export class MoveInMark extends BaseScriptComponent {
       cp.glowRing.enabled = isCurrent && this.results[i] === null
       cp.label.enabled = isCurrent && this.results[i] === null
       if (isCurrent) {
-        cp.labelText.text = cp.cfg.prompt
+        cp.labelContext.text = this.getContextLine(i)
+        cp.labelInstruction.text = this.instructionFromCfg(cp.cfg)
       }
     }
     // Hide works/problem and reasons cards
@@ -938,6 +976,26 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsCard.enabled = false
     this.floorChevron.enabled = false
     this.state = "awaiting_tap"
+  }
+
+  // Derives the one-line instruction shown on the Screen 2 label from a fixture config.
+  // For alarms, always "Press the test button"; otherwise, take the part after the "<Title>: "
+  // prefix of the legacy prompt and capitalise its first letter.
+  private instructionFromCfg(cfg: FixtureConfig): string {
+    if (cfg.isAlarm) return "Press the test button"
+    const colonIdx = cfg.prompt.indexOf(": ")
+    if (colonIdx < 0) return cfg.prompt
+    const rest = cfg.prompt.substring(colonIdx + 2)
+    if (rest.length === 0) return cfg.prompt
+    return rest.charAt(0).toUpperCase() + rest.substring(1)
+  }
+
+  // Shared context string used on the glow label (and later on Screens 3/4): e.g.
+  // "Smoke alarm · Check 1 of 8" (U+00B7 middle dot — Atkinson Hyperlegible includes it).
+  // Report issue rows keep the plain " - " dash — only the Screen 2/3/4 context uses the dot.
+  public getContextLine(i: number): string {
+    if (i < 0 || i >= this.checkpoints.length) return ""
+    return `${this.checkpoints[i].cfg.title} · Check ${i + 1} of 8`
   }
 
   private onFixturePressed(idx: number): void {
