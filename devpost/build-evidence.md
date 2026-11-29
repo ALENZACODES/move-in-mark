@@ -7,7 +7,7 @@ The records come from four places:
 1. `devpost/design-brief.md`, produced by the Devpost Learn skill pack before the build.
 2. The prompt files saved beside the project (`build-prompt.txt`, `polish-prompt*.txt`, `v2-prompt*.txt`, and later passes). These are the instructions that were sent to CLAD, which used the Lens Studio MCP on port 50040.
 3. The matching session result files (`build-result.json`, `polish7-result.json`, and others). Each file is the original session summary written when that pass ended. They are stored as JSON with a `result` field that contains the agent's written report. A complete per-tool MCP call log was not stored with those summaries, so this file does not invent one.
-4. `devpost/leaf-results-r3.txt`, copied from the Lens Studio log after a LEAF panel run on 29 November 2026 at 14:44 America/Toronto.
+4. LEAF panel logs copied from the Lens Studio log. The latest passing run is `devpost/leaf-results-r4.txt`, recorded 29 November 2026 at 4:54 PM America/Toronto, against the Round 4 commit `e3d7f290156470b9e41574b144ab66ab8449b884`. An earlier passing run, kept as a historical record, is `devpost/leaf-results-r3.txt` from 2:44 PM America/Toronto the same day.
 
 `polish10-result.json` exists on disk but is an empty file (0 bytes). It is listed only so the record is complete.
 
@@ -495,14 +495,14 @@ The work described in those sessions is in the project as follows:
 - `Assets/Scripts/MoveInMark.ts` is the single TypeScript component that builds the fixture stand-ins, cards, marks and report.
 - `Assets/Scripts/LeafIndex.ts` and `Assets/Scripts/scenarios/` hold the seven registered LEAF scenarios, C1 to C7.
 - `Assets/Scene.scene` holds the MoveInMark component inputs. Capture Mode is stored empty (`captureMode: ""`).
-- Preview screens from later polish and capture passes live under `devpost/screens/`. The R3 stills, when committed, are under `devpost/screens/final-r3/`.
-- The LEAF panel results from the R3 run are copied in the next section and in `devpost/leaf-results-r3.txt`.
+- Preview screens from later polish and capture passes live under `devpost/screens/`. Historical Round 3 stills are under `devpost/screens/final-r3/`. The latest committed stills are under `devpost/screens/final-r4/`.
+- The latest LEAF panel results are in `devpost/leaf-results-r4.txt` (4:54 PM America/Toronto, Round 4 commit `e3d7f290156470b9e41574b144ab66ab8449b884`). The earlier Round 3 log is copied in the next section and in `devpost/leaf-results-r3.txt`.
 
 ---
 
-## 4. LEAF C1 to C7 results
+## 4. Historical LEAF C1 to C7 results (Round 3)
 
-Copied in full from `devpost/leaf-results-r3.txt`. This was a panel run in Lens Studio 5.25.0, Interactive Preview, Spectacles, Sunlit Room, on 29 November 2026 at 14:44 America/Toronto. All seven scenarios passed.
+Copied in full from `devpost/leaf-results-r3.txt`. This is the earlier passing panel run in Lens Studio 5.25.0, Interactive Preview, Spectacles, Sunlit Room, on 29 November 2026 at 2:44 PM America/Toronto. All seven scenarios passed. It is kept as a historical record. The latest passing run is `devpost/leaf-results-r4.txt`, at 4:54 PM America/Toronto the same day.
 
 ```
 Move-In Mark LEAF results, run from the LEAF panel in Lens Studio 5.25.0 (Interactive Preview, Spectacles, Sunlit Room)

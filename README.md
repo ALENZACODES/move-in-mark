@@ -53,7 +53,13 @@ CLAD (Closed Loop Agentic Development) supplies Lens Studio-specific agents and 
 
 ## Tests
 
-The project uses LEAF, the Lens Studio test framework that ships with the project plugins. Seven scenarios cover the done criteria in the [design brief](devpost/design-brief.md) plus the recovery and edge cases. All seven pass in the preview. The latest panel run, recorded 29 November 2026 at 2:44 PM America/Toronto, is saved in [devpost/leaf-results-r3.txt](devpost/leaf-results-r3.txt). A short evidence file at [devpost/build-evidence.md](devpost/build-evidence.md) connects the design brief, CLAD and MCP work, and the Lens implementation.
+The project uses LEAF, the Lens Studio test framework, to validate seven registered scenarios covering the main walkthrough, report consistency, restart, Back, Couldn't test, result editing, issue review, and edge cases.
+
+All seven scenarios passed in the latest LEAF panel run on 29 November 2026 at 4:54 PM America/Toronto, using Lens Studio 5.25.0, Spectacles Interactive Preview, and Sunlit Room.
+
+The complete output is saved in [devpost/leaf-results-r4.txt](devpost/leaf-results-r4.txt). The registered scenarios are in Assets/Scripts/scenarios/, with registration in Assets/Scripts/LeafIndex.ts. A short evidence file at [devpost/build-evidence.md](devpost/build-evidence.md) connects the design brief, CLAD and MCP work, and the Lens implementation.
+
+The scenarios validate the implementation in Preview; they do not establish real-world object recognition or performance on physical Spectacles.
 
 | Scenario | What it checks |
 |---|---|
