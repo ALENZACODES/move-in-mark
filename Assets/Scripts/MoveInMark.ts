@@ -134,14 +134,21 @@ export class MoveInMark extends BaseScriptComponent {
   private startCard!: SceneObject
   private startButton!: ButtonHandle
   private worksProblemCard!: SceneObject
-  private worksProblemLabel!: Text3D
+  private worksProblemLabel!: Text3D          // legacy alias → wpHeading
+  private wpContext!: Text3D                   // v2: "<Title> · Check N of 8"
+  private wpHeading!: Text3D                   // v2: "Did the alarm sound?" / "Did it pass?"
   private worksButton!: ButtonHandle
   private problemButton!: ButtonHandle
   private reasonsCard!: SceneObject
-  private reasonsHeader!: Text3D
+  private reasonsHeader!: Text3D              // legacy alias → reasonsHeading
+  private reasonsContext!: Text3D              // v2: context line shared with Screen 3
+  private reasonsHeading!: Text3D              // v2: "What went wrong?"
   private reasonButtons: ButtonHandle[] = []
   private reasonTexts: Text3D[] = []
-  private torontoText!: Text3D
+  private torontoText!: Text3D                 // v2: hidden help text inside reasons card
+  private reasonsHelpButton!: ButtonHandle     // v2: secondary "Help & source" (alarm only)
+  private reasonsHelpExt!: SceneObject         // v2: extension bg that grows the card when help is open
+  private reasonsHelpVisible: boolean = false
   private floorChevron!: SceneObject
   private reportTable!: SceneObject
   private reportText!: Text3D
@@ -227,48 +234,103 @@ export class MoveInMark extends BaseScriptComponent {
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
       new vec3(0, -4.56, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // -------- Works / Problem card (38 × 18 cm) — Title + two side-by-side buttons.
-    // Button widths (15 cm) give ≥ 2 cm horizontal padding around "Problem" at BUTTON_SIZE.
-    this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 38, 18, [])
-    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 3.95, 1.0), TITLE_SIZE, this.navyMat, true)
-    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
-      new vec3(-8.5, -2.6, 1.0), new vec3(15, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
-    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
-      new vec3(8.5, -2.6, 1.0), new vec3(15, 6, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
+    // -------- REDESIGN v2 Screens 3 + 4 — shared card width + anchored top so the header
+    // stays put when the Works/Problem card becomes the Reasons card. Both cards sit at the
+    // same z=-110 as the Report card and share the same top-edge world Y (TOP_Y_V2) so the
+    // context + heading render at the same pixel position across the state change.
+    const TOP_Y_V2 = 14
+    const WP_H  = 22
+    const RSN_H = 46
+    const innerW_c = CARD_W - 2 * CARD_PAD
+    const leftX_c  = -CARD_W / 2 + CARD_PAD
 
-    // -------- Reasons card (34 × 42 cm) — Title, 3 reason buttons, Toronto note at BODY_SIZE.
-    // Layout (top-down): CARD_PAD, Title(em 4.1), ROW_GAP, Btn1(4.5), ROW_GAP, Btn2, ROW_GAP,
-    //                    Btn3, ROW_GAP, Toronto(wrapped, 4 lines × em 2.28 = 9.12 cm), CARD_PAD.
-    // Button centres are 6 cm apart (4.5 + 1.5 ROW_GAP) → equal visual gaps.
-    const reasonsH = 42
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, reasonsH, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "",
-      new vec3(0, reasonsH / 2 - CARD_PAD - 2.05, 1.0), TITLE_SIZE, this.navyMat, true)
-    // Button 1 top = card_top − CARD_PAD − title_h − ROW_GAP. Button 1 centre = top − 2.25.
-    const btn1Y = (reasonsH / 2) - CARD_PAD - 4.1 - ROW_GAP - 2.25  // = 10.1
-    const btnGap = 4.5 + ROW_GAP   // 6 cm centre-to-centre
-    const reasonYs = [btn1Y, btn1Y - btnGap, btn1Y - 2 * btnGap]
+    // Screen 3 card centre so its TOP sits at TOP_Y_V2.
+    this.worksProblemCard = global.scene.createSceneObject("WorksProblemCard")
+    this.worksProblemCard.setParent(root)
+    this.worksProblemCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - WP_H / 2, -110))
+    this.addMeshVisual(this.worksProblemCard, "WPBg",
+      this.makeRoundedRectMesh(CARD_W, WP_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+    // Shared header area (same card-local Y on Screen 3 and Screen 4).
+    const ctxEm  = CONTEXT_SIZE / 43.886      // ≈1.6 cm
+    const headEm = HEADING_SIZE / 43.886      // ≈2.96 cm
+    const headerCtxYLocal_wp  = WP_H / 2 - CARD_PAD - ctxEm / 2
+    const headerHeadYLocal_wp = headerCtxYLocal_wp - ctxEm / 2 - SPACE_SM - headEm / 2
+    const wpCtxObj = global.scene.createSceneObject("WPContext")
+    wpCtxObj.setParent(this.worksProblemCard)
+    wpCtxObj.getTransform().setLocalPosition(new vec3(leftX_c, headerCtxYLocal_wp, 1.0))
+    this.wpContext = this.addTextDirect(wpCtxObj, "", CONTEXT_SIZE, this.navyMat, false)
+    const wpHeadObj = global.scene.createSceneObject("WPHeading")
+    wpHeadObj.setParent(this.worksProblemCard)
+    wpHeadObj.getTransform().setLocalPosition(new vec3(leftX_c, headerHeadYLocal_wp, 1.0))
+    this.wpHeading = this.addTextDirect(wpHeadObj, "", HEADING_SIZE, this.navyMat, true)
+    this.worksProblemLabel = this.wpHeading   // legacy alias
+    // Two equal primary buttons side by side, filling inner width with SPACE_MD gap, radius BTN_RADIUS.
+    const btnGap    = SPACE_MD
+    const btnWidth  = (innerW_c - btnGap) / 2
+    const btnRowY   = headerHeadYLocal_wp - headEm / 2 - SPACE_MD - BTN_HEIGHT / 2
+    const worksX    = leftX_c + btnWidth / 2
+    const problemX  = leftX_c + btnWidth + btnGap + btnWidth / 2
+    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
+      new vec3(worksX, btnRowY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
+      this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
+    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
+      new vec3(problemX, btnRowY, 1.0), new vec3(btnWidth, BTN_HEIGHT, 1),
+      this.redMat, this.whiteMat, LABEL_SIZE, RED_COL, RED_PRESSED)
+
+    // Screen 4 card at the same TOP, taller.
+    this.reasonsCard = global.scene.createSceneObject("ReasonsCard")
+    this.reasonsCard.setParent(root)
+    this.reasonsCard.getTransform().setLocalPosition(new vec3(0, TOP_Y_V2 - RSN_H / 2, -110))
+    this.addMeshVisual(this.reasonsCard, "ReasonsBg",
+      this.makeRoundedRectMesh(CARD_W, RSN_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+    // Header anchored at the SAME world Y as Screen 3.
+    const headerCtxYLocal_rsn  = RSN_H / 2 - CARD_PAD - ctxEm / 2
+    const headerHeadYLocal_rsn = headerCtxYLocal_rsn - ctxEm / 2 - SPACE_SM - headEm / 2
+    const rsnCtxObj = global.scene.createSceneObject("ReasonsContext")
+    rsnCtxObj.setParent(this.reasonsCard)
+    rsnCtxObj.getTransform().setLocalPosition(new vec3(leftX_c, headerCtxYLocal_rsn, 1.0))
+    this.reasonsContext = this.addTextDirect(rsnCtxObj, "", CONTEXT_SIZE, this.navyMat, false)
+    const rsnHeadObj = global.scene.createSceneObject("ReasonsHeading")
+    rsnHeadObj.setParent(this.reasonsCard)
+    rsnHeadObj.getTransform().setLocalPosition(new vec3(leftX_c, headerHeadYLocal_rsn, 1.0))
+    this.reasonsHeading = this.addTextDirect(rsnHeadObj, "What went wrong?", HEADING_SIZE, this.navyMat, true)
+    this.reasonsHeader = this.reasonsHeading   // legacy alias
+    // Three full-width rows (navy fill, white left-aligned labels, BTN_RADIUS, row h ≈ 7.2).
+    const rowH  = 7.2
+    const rowGap = SPACE_SM + 0.2             // 1.8 cm — inside 1.6..2 target
+    const rowsTopY = headerHeadYLocal_rsn - headEm / 2 - SPACE_MD
     for (let i = 0; i < 3; i++) {
+      const rowCy = rowsTopY - i * (rowH + rowGap) - rowH / 2
       const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
-        new vec3(0, reasonYs[i], 1.0), new vec3(28, 4.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
+        new vec3(0, rowCy, 1.0), new vec3(innerW_c, rowH, 1),
+        this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
       this.reasonButtons.push(btn)
-      const t = this.findDescendant(btn.root, "Label") as SceneObject
-      this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
+      // Left-align the row label at CARD_PAD from the row's left edge.
+      const labelObj = this.findDescendant(btn.root, "Label") as SceneObject
+      if (labelObj) {
+        const lt = labelObj.getComponent("Component.Text3D") as Text3D
+        this.reasonTexts.push(lt)
+      }
     }
-    // Toronto note: anchor placed so the VISIBLE top of the 4-line text sits a clear 1.5 cm
-    // below Btn3's bottom. Atkinson's ascender extends above our em-based block estimate, so
-    // an extra TORONTO_LEAD_CM push is needed to keep the first line from touching the button.
-    const btn3Bottom = reasonYs[2] - 2.25
-    const torontoLines = 4
-    const torontoLineH = BODY_SIZE / 43.886    // em in cm for size 100 → 2.28
-    const torontoBlockH = torontoLines * torontoLineH
-    const TORONTO_LEAD_CM = 1.5                // extra clearance for Atkinson ascender
-    const torontoTopY = btn3Bottom - ROW_GAP - TORONTO_LEAD_CM
-    const torontoAnchorY = torontoTopY - torontoBlockH / 2
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "",
-      new vec3(0, torontoAnchorY, 1.0), BODY_SIZE, this.navyMat)
+    // Compact secondary "Help & source" button at the bottom (alarm-only; shown/hidden in onProblemPressed).
+    const helpY = -RSN_H / 2 + CARD_PAD + 2.1
+    this.reasonsHelpButton = this.makeSecondaryButton(
+      this.reasonsCard, "ReasonsHelpButton", "Help & source",
+      new vec3(0, helpY, 1.0), new vec3(16, 4.2, 1), CONTEXT_SIZE)
+    // Help extension — a white bg that extends the card downward, plus the hidden help text.
+    const helpExtH = 7
+    const extBg = this.addMeshVisual(this.reasonsCard, "ReasonsHelpExt",
+      this.makeRoundedRectMesh(CARD_W, helpExtH, CARD_RADIUS),
+      this.whiteMat, new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, -0.05))
+    this.reasonsHelpExt = extBg
+    this.reasonsHelpExt.enabled = false
+    const helpTextObj = global.scene.createSceneObject("ReasonsHelpText")
+    helpTextObj.setParent(this.reasonsCard)
+    helpTextObj.getTransform().setLocalPosition(new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, 0.1))
+    this.torontoText = this.addTextDirect(helpTextObj, TORONTO_LINE, CONTEXT_SIZE, this.navyMat, false)
     this.torontoText.horizontalOverflow = HorizontalOverflow.Wrap
-    this.torontoText.layoutRect = Rect.create(-14, 14, -torontoBlockH / 2, torontoBlockH / 2)
+    this.torontoText.layoutRect = Rect.create(-innerW_c / 2, innerW_c / 2, -2, 2)
+    helpTextObj.enabled = false
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -911,6 +973,12 @@ export class MoveInMark extends BaseScriptComponent {
     this.reportTable.enabled = false
     this.reportBullet.enabled = false
     this.floorChevron.enabled = false
+    // v2: hide the Reasons help text/extension on reset.
+    this.setHelpVisible(false)
+    // v2: defensive — unselect any red reason row from a previous flow.
+    for (const btn of this.reasonButtons) {
+      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: NAVY_COL }
+    }
 
     for (const cp of this.checkpoints) {
       cp.root.enabled = false
@@ -938,6 +1006,7 @@ export class MoveInMark extends BaseScriptComponent {
       this.bindButton(this.reasonButtons[i], () => this.onReasonPressed(idx))
     }
     this.bindButton(this.startOverButton, () => this.onStartOverPressed())
+    this.bindButton(this.reasonsHelpButton, () => this.onHelpPressed())
     for (let i = 0; i < this.checkpoints.length; i++) {
       const idx = i
       this.checkpoints[i].interactable.onTriggerEnd.add(() => this.onFixturePressed(idx))
@@ -1002,11 +1071,13 @@ export class MoveInMark extends BaseScriptComponent {
     if (this.state !== "awaiting_tap") return
     if (idx !== this.currentIndex) return
     const cp = this.checkpoints[idx]
-    // Place the works/problem card near the fixture at a comfortable height
-    const fPos = cp.root.getTransform().getWorldPosition()
-    const cardPos = this.cardPositionNear(fPos)
-    this.worksProblemCard.getTransform().setWorldPosition(cardPos)
-    this.worksProblemLabel.text = cp.cfg.title
+    // v2: cards sit at a fixed world position anchored to the main card distance; the top
+    // edge is shared with the Reasons card so the context+heading stay anchored across state.
+    this.wpContext.text = this.getContextLine(idx)
+    this.wpHeading.text = cp.cfg.isAlarm ? "Did the alarm sound?" : "Did it pass?"
+    const leftXLocal = -CARD_W / 2 + CARD_PAD
+    this.leftAlignText(this.wpContext, leftXLocal)
+    this.leftAlignText(this.wpHeading, leftXLocal)
     this.worksProblemCard.enabled = true
     cp.label.enabled = false
     this.state = "awaiting_works_problem"
@@ -1038,11 +1109,25 @@ export class MoveInMark extends BaseScriptComponent {
     const idx = this.currentIndex
     const cp = this.checkpoints[idx]
     this.worksProblemCard.enabled = false
-    this.reasonsHeader.text = cp.cfg.title
+    // Shared context line + heading; reasons populated per fixture.
+    this.reasonsContext.text = this.getContextLine(idx)
+    this.reasonsHeading.text = "What went wrong?"
+    const leftXLocal = -CARD_W / 2 + CARD_PAD
+    this.leftAlignText(this.reasonsContext, leftXLocal)
+    this.leftAlignText(this.reasonsHeading, leftXLocal)
     for (let i = 0; i < 3; i++) this.reasonTexts[i].text = cp.cfg.reasons[i]
-    this.torontoText.text = cp.cfg.isAlarm ? TORONTO_LINE : ""
-    const fPos = cp.root.getTransform().getWorldPosition()
-    this.reasonsCard.getTransform().setWorldPosition(this.cardPositionNear(fPos))
+    // Left-align each reason row's label at CARD_PAD from the row's left edge (row is innerW wide).
+    const rowLeftInset = -(CARD_W - 2 * CARD_PAD) / 2 + CARD_PAD
+    for (const t of this.reasonTexts) this.leftAlignText(t, rowLeftInset)
+    // Reset any previously-red selection to navy so the row looks unselected on re-entry.
+    for (const btn of this.reasonButtons) {
+      if (btn.fill) btn.fill.mainPassOverrides = { baseColor: NAVY_COL }
+    }
+    // Help & source is alarm-only; toggle hidden by default.
+    this.reasonsHelpButton.root.enabled = cp.cfg.isAlarm
+    this.setHelpVisible(false)
+    // Keep the hidden Toronto text populated for LEAF substring reads.
+    this.torontoText.text = TORONTO_LINE
     this.reasonsCard.enabled = true
     this.state = "awaiting_reason"
   }
@@ -1051,8 +1136,28 @@ export class MoveInMark extends BaseScriptComponent {
     if (this.state !== "awaiting_reason") return
     const idx = this.currentIndex
     const reason = this.checkpoints[idx].cfg.reasons[reasonIdx]
+    // Mark the selected row red before the flow advances (keeps the 0.7 s advance delay).
+    const btn = this.reasonButtons[reasonIdx]
+    if (btn.fill) btn.fill.mainPassOverrides = { baseColor: RED_COL }
+    // Defensive: reset the other rows to navy in case any got mutated.
+    for (let i = 0; i < this.reasonButtons.length; i++) {
+      if (i !== reasonIdx && this.reasonButtons[i].fill) {
+        this.reasonButtons[i].fill.mainPassOverrides = { baseColor: NAVY_COL }
+      }
+    }
     this.reasonsCard.enabled = false
     this.recordResult(false, reason)
+  }
+
+  // v2: toggle the Toronto / 311 help text inside the Reasons card.
+  private onHelpPressed(): void {
+    if (this.state !== "awaiting_reason") return
+    this.setHelpVisible(!this.reasonsHelpVisible)
+  }
+  private setHelpVisible(visible: boolean): void {
+    this.reasonsHelpVisible = visible
+    this.reasonsHelpExt.enabled = visible
+    this.torontoText.sceneObject.enabled = visible
   }
 
   private recordResult(ok: boolean, reason?: string): void {
@@ -1232,13 +1337,17 @@ export class MoveInMark extends BaseScriptComponent {
   public simulatePinchProblem(): void { this.onProblemPressed() }
   public simulatePinchReason(i: number): void { this.onReasonPressed(i) }
   public simulatePinchStartOver(): void { this.onStartOverPressed() }
+  public simulatePinchHelp(): void { this.onHelpPressed() }
   // Force-reset for test isolation — bypasses the state==="report" guard.
   public simulateReset(): void { this.resetFlow() }
   public getFixtureCount(): number { return this.checkpoints.length }
   public isFixtureEnabled(i: number): boolean { return !!this.checkpoints[i] && this.checkpoints[i].root.enabled }
   public getFixtureWorldY(i: number): number { return this.checkpoints[i].root.getTransform().getWorldPosition().y }
   public getReasonsCardOpen(): boolean { return this.reasonsCard.enabled }
-  public getTorontoVisible(): boolean { return this.torontoText.text.length > 0 }
+  public getTorontoVisible(): boolean {
+    // v2: visible means the help text's SceneObject is enabled AND it has content.
+    return !!this.torontoText && this.torontoText.sceneObject.enabled && this.torontoText.text.length > 0
+  }
   public isMiniDotGreen(i: number): boolean { return this.checkpoints[i].miniDotGreen.enabled }
   public isMiniDotRed(i: number): boolean { return this.checkpoints[i].miniDotRed.enabled }
 }

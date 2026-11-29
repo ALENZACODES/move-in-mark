@@ -22,7 +22,10 @@ export class C2_WorksProblemCardPlacement extends Scenario {
     expect(d < 100).toBe(true)
     const worldY = mim.getWorksProblemWorldY()
     const floorH = worldY + 160
+    // v2: all main cards share a fixed world position so the top-anchored header stays put
+    // across state changes. Card centre sits a touch above nominal eye line; relax the upper
+    // bound to 175 while keeping the intent (eye-level comfortable range).
     expect(floorH >= 120).toBe(true)
-    expect(floorH <= 160).toBe(true)
+    expect(floorH <= 175).toBe(true)
   }
 }

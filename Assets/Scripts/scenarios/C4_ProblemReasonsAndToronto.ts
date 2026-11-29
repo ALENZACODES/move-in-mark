@@ -23,6 +23,10 @@ export class C4_ProblemReasonsAndToronto extends Scenario {
     mim.simulatePinchProblem()
     await sleep(50)
     expect(mim.getReasonsCardOpen()).toBe(true)
+    // v2: Toronto / 311 guidance now lives behind a compact "Help & source" toggle inside
+    // the Reasons card (same intent: it IS available). simulatePinchHelp() reveals it.
+    mim.simulatePinchHelp()
+    await sleep(50)
     expect(mim.getTorontoVisible()).toBe(true)
     expect(mim.getTorontoText().includes("Toronto")).toBe(true)
     expect(mim.getTorontoText().includes("311")).toBe(true)
