@@ -223,16 +223,56 @@ export class MoveInMark extends BaseScriptComponent {
       this.checkpoints.push(this.makeCheckpoint(root, FIXTURES[i], i))
     }
 
-    // -------- Start card (42 × 22 cm) — 1 m in front, a little below eye line.
-    // Rows (top→bottom): Title(em 4.1), Body(em 2.28), Button(6). CARD_PAD=3, ROW_GAP=1.5.
-    // Start card at height 23 cm so the BUTTON_SIZE "8 checks" subtitle (em 2.96) fits with
-    // CARD_PAD above the title and CARD_PAD below the Start button, both ROW_GAP=1.5 cm.
-    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 42, 23, [
-      { text: "Move-In Mark", size: TITLE_SIZE,  y: 6.45, color: this.navyMat, bold: true  },
-      { text: "8 checks",     size: BUTTON_SIZE, y: 1.42, color: this.navyMat, bold: false },
-    ])
-    this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
-      new vec3(0, -4.56, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
+    // -------- REDESIGN v2 Start card — shares CARD_W, CARD_RADIUS, CARD_PAD and the top
+    // anchor TOP_Y_V2 with Screens 3/4 and the Report. Top row: the shared alarm mark +
+    // "Move-In Mark" HEADING, left-aligned. Purpose line in BODY Bold, count line in CONTEXT
+    // Regular, primary full-width "Start checks" button at the bottom.
+    // Constants reused from the shared spec below are declared further down (TOP_Y_V2 etc.);
+    // forward-reference them literally here to avoid tangling with buildScene's declaration
+    // order.
+    const START_TOP_Y = 14
+    const START_H     = 28
+    this.startCard = global.scene.createSceneObject("StartCard")
+    this.startCard.setParent(root)
+    this.startCard.getTransform().setLocalPosition(new vec3(0, START_TOP_Y - START_H / 2, -110))
+    this.addMeshVisual(this.startCard, "StartBg",
+      this.makeRoundedRectMesh(CARD_W, START_H, CARD_RADIUS), this.whiteMat, new vec3(0, 0, 0))
+    const startLeftX = -CARD_W / 2 + CARD_PAD
+    // Header: alarm mark + heading on the same baseline.
+    const startMarkSz = 3.6
+    const startHeaderY = START_H / 2 - CARD_PAD - startMarkSz / 2
+    this.makeAlarmMark(this.startCard, new vec3(startLeftX + startMarkSz / 2, startHeaderY, 1.0), startMarkSz)
+    const startHeadingObj = global.scene.createSceneObject("StartHeading")
+    startHeadingObj.setParent(this.startCard)
+    startHeadingObj.getTransform().setLocalPosition(
+      new vec3(startLeftX + startMarkSz + SPACE_SM, startHeaderY, 1.0))
+    const startHeadingText = this.addTextDirect(startHeadingObj, "Move-In Mark", HEADING_SIZE, this.navyMat, true)
+    // Purpose line.
+    const startBodyEm = BODY_SIZE / 43.886
+    const startCtxEm  = CONTEXT_SIZE / 43.886
+    const startPurposeY = startHeaderY - startMarkSz / 2 - SPACE_MD - startBodyEm / 2
+    const startPurposeObj = global.scene.createSceneObject("StartPurpose")
+    startPurposeObj.setParent(this.startCard)
+    startPurposeObj.getTransform().setLocalPosition(new vec3(startLeftX, startPurposeY, 1.0))
+    const startPurposeText = this.addTextDirect(
+      startPurposeObj, "Check alarms, locks, taps + more", BODY_SIZE, this.navyMat, true)
+    // Count line.
+    const startCountY = startPurposeY - startBodyEm / 2 - SPACE_SM - startCtxEm / 2
+    const startCountObj = global.scene.createSceneObject("StartCount")
+    startCountObj.setParent(this.startCard)
+    startCountObj.getTransform().setLocalPosition(new vec3(startLeftX, startCountY, 1.0))
+    const startCountText = this.addTextDirect(
+      startCountObj, "8 move-in checks", CONTEXT_SIZE, this.navyMat, false)
+    // Primary "Start checks" button — full inner width, BTN_HEIGHT, BTN_RADIUS.
+    const startInnerW = CARD_W - 2 * CARD_PAD
+    const startBtnY   = -START_H / 2 + CARD_PAD + BTN_HEIGHT / 2
+    this.startButton = this.makeButton(this.startCard, "StartButton", "Start checks",
+      new vec3(0, startBtnY, 1.0), new vec3(startInnerW, BTN_HEIGHT, 1),
+      this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
+    // Left-align the heading, purpose and count after the next frame measures their widths.
+    this.leftAlignText(startHeadingText, startLeftX + startMarkSz + SPACE_SM)
+    this.leftAlignText(startPurposeText, startLeftX)
+    this.leftAlignText(startCountText, startLeftX)
 
     // -------- REDESIGN v2 Screens 3 + 4 — shared card width + anchored top so the header
     // stays put when the Works/Problem card becomes the Reasons card. Both cards sit at the
@@ -297,26 +337,28 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsHeader = this.reasonsHeading   // legacy alias
     // Three full-width rows (navy fill, white left-aligned labels, BTN_RADIUS, row h ≈ 7.2).
     const rowH  = 7.2
-    const rowGap = SPACE_SM + 0.2             // 1.8 cm — inside 1.6..2 target
+    const rowGap = SPACE_SM                   // 1.6 cm — inside 1.6..2 target, leaves room for help
     const rowsTopY = headerHeadYLocal_rsn - headEm / 2 - SPACE_MD
+    let rowsBottomY = rowsTopY
     for (let i = 0; i < 3; i++) {
       const rowCy = rowsTopY - i * (rowH + rowGap) - rowH / 2
       const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
         new vec3(0, rowCy, 1.0), new vec3(innerW_c, rowH, 1),
         this.navyMat, this.whiteMat, LABEL_SIZE, NAVY_COL, NAVY_PRESSED)
       this.reasonButtons.push(btn)
-      // Left-align the row label at CARD_PAD from the row's left edge.
       const labelObj = this.findDescendant(btn.root, "Label") as SceneObject
       if (labelObj) {
         const lt = labelObj.getComponent("Component.Text3D") as Text3D
         this.reasonTexts.push(lt)
       }
+      rowsBottomY = rowCy - rowH / 2
     }
-    // Compact secondary "Help & source" button at the bottom (alarm-only; shown/hidden in onProblemPressed).
-    const helpY = -RSN_H / 2 + CARD_PAD + 2.1
+    // Compact secondary "Help & source" (alarm-only): SPACE_MD above, CARD_PAD below.
+    const helpH = 3.6
+    const helpY = rowsBottomY - SPACE_MD - helpH / 2
     this.reasonsHelpButton = this.makeSecondaryButton(
       this.reasonsCard, "ReasonsHelpButton", "Help & source",
-      new vec3(0, helpY, 1.0), new vec3(16, 4.2, 1), CONTEXT_SIZE)
+      new vec3(0, helpY, 1.0), new vec3(16, helpH, 1), CONTEXT_SIZE)
     // Help extension — a white bg that extends the card downward, plus the hidden help text.
     const helpExtH = 7
     const extBg = this.addMeshVisual(this.reasonsCard, "ReasonsHelpExt",
