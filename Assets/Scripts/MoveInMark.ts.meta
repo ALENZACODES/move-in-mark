@@ -40,6 +40,7 @@
     sphereMesh: false
     torusMesh: false
     uiFont: false
+    uiFontBold: false
     whiteMat: false
   ScriptTypesHidden:
     {}
@@ -62,6 +63,7 @@
       greenMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
       greyMat: !<reference.Material> 00000000-0000-0000-0000-000000000000
       uiFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      uiFontBold: !<reference.Font> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -78,3 +80,4 @@
     - // @input Asset.Material greenMat
     - // @input Asset.Material greyMat
     - // @input Asset.Font uiFont
+    - // @input Asset.Font uiFontBold

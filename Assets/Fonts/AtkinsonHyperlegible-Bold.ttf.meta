@@ -1,0 +1,26 @@
+- !<AssetImportMetadata/0224392c-33be-4853-b82f-74a806c25359>
+  ImportedAssetIds:
+    Font: !<reference> 49459aed-07c8-47a9-9c50-76f537fc86aa
+  ImporterName: FontImporter
+  PrimaryAsset: !<reference> 49459aed-07c8-47a9-9c50-76f537fc86aa
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    Font: !<own> 58837e87-589f-4a51-bebc-d795a3cb5b90
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<FontAssetData/58837e87-589f-4a51-bebc-d795a3cb5b90>
+  VariableFontMetadata:
+    axes:
+      []
+    namedInstances:
+      []
+    defaultCoordinates:
+      []
+  CustomVariationStyles:
+    []

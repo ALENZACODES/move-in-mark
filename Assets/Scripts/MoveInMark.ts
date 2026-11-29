@@ -87,8 +87,9 @@ export class MoveInMark extends BaseScriptComponent {
   @input greenMat: Material
   @input greyMat: Material
 
-  // Optional default font (uses project default if null)
+  // Typography fonts (Atkinson Hyperlegible Regular for body, Bold for titles/buttons).
   @input @allowUndefined uiFont: Font
+  @input @allowUndefined uiFontBold: Font
 
   // Runtime
   private checkpoints: Checkpoint[] = []
@@ -113,6 +114,7 @@ export class MoveInMark extends BaseScriptComponent {
   private reportText!: Text3D
   private reportStatus!: Text3D
   private reportBody!: Text3D
+  private reportItemTexts: Text3D[] = []   // per-line left-aligned pool
   private startOverButton!: ButtonHandle
 
   onAwake(): void {
@@ -136,8 +138,8 @@ export class MoveInMark extends BaseScriptComponent {
     // -------- Start card (42 × 22 cm) — 1 m in front, a little below eye line.
     // Rows (top→bottom): Title(em 4.1), Body(em 2.28), Button(6). CARD_PAD=3, ROW_GAP=1.5.
     this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 42, 22, [
-      { text: "Move-In Mark", size: TITLE_SIZE, y: 5.95, color: this.navyMat },
-      { text: "8 checks",     size: BODY_SIZE,  y: 1.26, color: this.navyMat },
+      { text: "Move-In Mark", size: TITLE_SIZE, y: 5.95, color: this.navyMat, bold: true },
+      { text: "8 checks",     size: BODY_SIZE,  y: 1.26, color: this.navyMat, bold: false },
     ])
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
       new vec3(0, -4.38, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
@@ -145,7 +147,7 @@ export class MoveInMark extends BaseScriptComponent {
     // -------- Works / Problem card (38 × 18 cm) — Title + two side-by-side buttons.
     // Button widths (15 cm) give ≥ 2 cm horizontal padding around "Problem" at BUTTON_SIZE.
     this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 38, 18, [])
-    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 3.95, 1.0), TITLE_SIZE, this.navyMat)
+    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 3.95, 1.0), TITLE_SIZE, this.navyMat, true)
     this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
       new vec3(-8.5, -2.6, 1.0), new vec3(15, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
     this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
@@ -158,7 +160,7 @@ export class MoveInMark extends BaseScriptComponent {
     const reasonsH = 42
     this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, reasonsH, [])
     this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "",
-      new vec3(0, reasonsH / 2 - CARD_PAD - 2.05, 1.0), TITLE_SIZE, this.navyMat)
+      new vec3(0, reasonsH / 2 - CARD_PAD - 2.05, 1.0), TITLE_SIZE, this.navyMat, true)
     // Button 1 top = card_top − CARD_PAD − title_h − ROW_GAP. Button 1 centre = top − 2.25.
     const btn1Y = (reasonsH / 2) - CARD_PAD - 4.1 - ROW_GAP - 2.25  // = 10.1
     const btnGap = 4.5 + ROW_GAP   // 6 cm centre-to-centre
@@ -198,40 +200,55 @@ export class MoveInMark extends BaseScriptComponent {
     this.reportTable.setParent(root)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
-    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card centred at eye level so its
-    //     top edge sits at +14 and its bottom at -14, leaving room for the mini-room below.
+    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card lifted so its bottom edge
+    //     is well above the sideboard line and leaves clear room for the mini-room below.
     const panel = global.scene.createSceneObject("ReportPanel")
     panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 0, -110))
+    panel.getTransform().setLocalPosition(new vec3(0, 6, -110))
     panel.getTransform().setLocalRotation(quat.quatIdentity())
     const panelBgMesh = this.makeRoundedRectMesh(50, 28, 2.0)
     this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
-    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8.95, 1.0), TITLE_SIZE, this.navyMat)
+    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8.95, 1.0), TITLE_SIZE, this.navyMat, true)
     const statusPillMesh = this.makeRoundedRectMesh(26, 7, 2.5)
     this.addMeshVisual(panel, "StatusPill", statusPillMesh, this.navyMat, new vec3(0, 2.5, 1.0))
-    this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 2.5, 2.0), BUTTON_SIZE, this.whiteMat)
-    // Problem items render in RED, not navy.
-    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, -3.5, 1.0), BODY_SIZE, this.redMat)
+    this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 2.5, 2.0), BUTTON_SIZE, this.whiteMat, true)
+    // Hidden multi-line body kept for LEAF's text search. The parent object is disabled so
+    // the Text3D never renders — only its `.text` is read by LEAF through getReportSummary().
+    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, 0, 1.0), BODY_SIZE, this.redMat, false)
+    this.reportBody.sceneObject.enabled = false
+    // Pool of up to 8 problem-item Text3D lines, each LEFT-ALIGNED (left edge at card pad).
+    const panelLeftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
+    const bodyEm = BODY_SIZE / 43.886      // ~2.28 cm line height
+    const firstLineY = -3.0                // top line centre
+    for (let i = 0; i < 8; i++) {
+      const lineObj = global.scene.createSceneObject(`ReportItem_${i}`)
+      lineObj.setParent(panel)
+      lineObj.getTransform().setLocalPosition(new vec3(panelLeftPad, firstLineY - i * bodyEm, 1.0))
+      const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.redMat, false)
+      // Keep the Text3D's own anchor and size the layoutRect so we can measure width later.
+      t.horizontalOverflow = HorizontalOverflow.Overflow
+      lineObj.enabled = false
+      this.reportItemTexts.push(t)
+    }
     this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
       new vec3(0, -9.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // --- Mini-room floor plan: 32 × 22 cm rounded white rect with navy outline, tilted ~35°.
-    //     Pins placed on a 4 × 2 grid: X ∈ {-9.6, -3.2, +3.2, +9.6}, Y ∈ {+3.67, -3.67}.
-    //     Fixture index → grid slot: 0,1,2,3 top row (L→R); 4,5,6,7 bottom row (L→R).
-    //     Every mesh gets renderOrder 100 and depthTest off so Sunlit Room furniture cannot
-    //     occlude the model from behind — the floor plan always draws on top of the environment.
+    // --- Mini-room floor plan: 26 × 18 cm rounded white rect with navy outline, tilted ~35°.
+    //     Pins on a 4 × 2 grid: X ∈ {-9, -3, +3, +9}, Y ∈ {+5, -5}.
+    //     Pin spacing: 6 cm horiz, 10 cm vert → ≥ 2.5 cm apart. Edge margin 4 cm → ≥ 2 cm.
+    //     Mini-room is parented to a group raised so its top edge stays ≥ 3 cm below the card.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -26, -100))
+    mini.getTransform().setLocalPosition(new vec3(0, -18, -75))
     mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.611, 0, 0))   // -35°
-    const miniOutline = this.makeRoundedRectMesh(34, 24, 2.5)
+    const miniOutline = this.makeRoundedRectMesh(28, 20, 2.0)
     const outlineObj = this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
     this.forceOnTop(outlineObj, 100)
-    const miniFloorMesh = this.makeRoundedRectMesh(32, 22, 2.0)
+    const miniFloorMesh = this.makeRoundedRectMesh(26, 18, 1.5)
     const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(floorObj, 101)
-    const gridX = [-9.6, -3.2, 3.2, 9.6]
-    const gridY = [3.67, -3.67]
+    const gridX = [-9, -3, 3, 9]
+    const gridY = [5, -5]
     for (let i = 0; i < FIXTURES.length; i++) {
       const col = i % 4
       const row = i < 4 ? 0 : 1
@@ -422,7 +439,7 @@ export class MoveInMark extends BaseScriptComponent {
     return builder.getMesh()
   }
 
-  private makeCard(parent: SceneObject, name: string, pos: vec3, widthCm: number, heightCm: number, texts: { text: string; size: number; y: number; color: Material }[]): SceneObject {
+  private makeCard(parent: SceneObject, name: string, pos: vec3, widthCm: number, heightCm: number, texts: { text: string; size: number; y: number; color: Material; bold?: boolean }[]): SceneObject {
     const card = global.scene.createSceneObject(name)
     card.setParent(parent)
     card.getTransform().setLocalPosition(pos)
@@ -431,32 +448,30 @@ export class MoveInMark extends BaseScriptComponent {
     this.addMeshVisual(card, "CardBg", bgMesh, this.whiteMat, new vec3(0, 0, 0))
     card.getTransform().setLocalRotation(quat.quatIdentity())
     for (const t of texts) {
-      this.addText(card, `T_${t.y}`, t.text, new vec3(0, t.y, 0.5), t.size, t.color)
+      this.addText(card, `T_${t.y}`, t.text, new vec3(0, t.y, 0.5), t.size, t.color, !!t.bold)
     }
     return card
   }
 
-  private addText(parent: SceneObject, name: string, text: string, pos: vec3, size: number, mat: Material): Text3D {
+  private addText(parent: SceneObject, name: string, text: string, pos: vec3, size: number, mat: Material, bold: boolean = false): Text3D {
     const obj = global.scene.createSceneObject(name)
     obj.setParent(parent)
     obj.getTransform().setLocalPosition(pos)
-    return this.addTextDirect(obj, text, size, mat)
+    return this.addTextDirect(obj, text, size, mat, bold)
   }
 
-  private addTextDirect(obj: SceneObject, text: string, size: number, mat: Material): Text3D {
+  private addTextDirect(obj: SceneObject, text: string, size: number, mat: Material, bold: boolean = false): Text3D {
     const t = obj.createComponent("Component.Text3D") as Text3D
     t.text = text
     t.size = size
-    // Flat-ish extruded letters so the unlit tint reads cleanly on cards.
     t.extrusionDepth = 0.02
-    // Lock every Text3D to the same weight/style so the engine never picks a
-    // different fallback or variable-font axis for different strings.
-    t.weight = 400
     t.italic = false
-    t.preferredStyle = "Regular"
     t.clearMaterials()
     t.addMaterial(mat)
-    if (this.uiFont) t.fontSource = this.uiFont
+    const font = bold && this.uiFontBold ? this.uiFontBold : this.uiFont
+    if (font) t.fontSource = font
+    t.weight = bold ? 700 : 400
+    t.preferredStyle = bold ? "Bold" : "Regular"
     return t
   }
 
@@ -487,7 +502,7 @@ export class MoveInMark extends BaseScriptComponent {
     const labelObj = global.scene.createSceneObject("Label")
     labelObj.setParent(root)
     labelObj.getTransform().setLocalPosition(new vec3(0, 0, size.z * 0.6 + 0.2))
-    this.addTextDirect(labelObj, label, textSize, textMat)
+    this.addTextDirect(labelObj, label, textSize, textMat, true)
 
     // Collider + Interactable on root
     const col = root.createComponent("Physics.ColliderComponent") as ColliderComponent
@@ -693,7 +708,35 @@ export class MoveInMark extends BaseScriptComponent {
     this.reportText.text = "Move-In Report"
     const status = `${okCount} of ${FIXTURES.length} OK`
     this.reportStatus.text = status
+    // Keep the hidden body text in sync for LEAF's substring assertions.
     this.reportBody.text = fails.length === 0 ? "All 8 checks passed." : fails.join("\n")
+    const visibleLines = fails.length === 0 ? ["All 8 checks passed."] : fails
+    for (let i = 0; i < this.reportItemTexts.length; i++) {
+      const t = this.reportItemTexts[i]
+      if (i < visibleLines.length) {
+        t.text = visibleLines[i]
+        t.sceneObject.enabled = true
+      } else {
+        t.text = ""
+        t.sceneObject.enabled = false
+      }
+    }
+    // After a frame, measure each visible line and left-align it (anchor x = leftPad + w/2).
+    const leftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
+    const measure = this.createEvent("DelayedCallbackEvent")
+    measure.bind(() => {
+      for (let i = 0; i < visibleLines.length; i++) {
+        const t = this.reportItemTexts[i]
+        const bbox = t.getBoundingBox()
+        const w = bbox.right - bbox.left
+        if (w > 0) {
+          const tr = t.sceneObject.getTransform()
+          const p = tr.getLocalPosition()
+          tr.setLocalPosition(new vec3(leftPad + w / 2, p.y, p.z))
+        }
+      }
+    })
+    measure.reset(0.1)
     this.reportTable.enabled = true
     this.floorChevron.enabled = false
   }
@@ -726,7 +769,8 @@ export class MoveInMark extends BaseScriptComponent {
     const header = this.reportText ? this.reportText.text : ""
     const status = this.reportStatus ? this.reportStatus.text : ""
     const body = this.reportBody ? this.reportBody.text : ""
-    return { okCount: ok, failCount: fail, text: `${header}\n${status}\n${body}` }
+    const items = this.reportItemTexts.map(t => t ? t.text : "").filter(s => s.length > 0).join("\n")
+    return { okCount: ok, failCount: fail, text: `${header}\n${status}\n${body}\n${items}` }
   }
   public getWorksProblemWorldY(): number { return this.worksProblemCard.getTransform().getWorldPosition().y }
   public getWorksProblemDistanceTo(i: number): number {
