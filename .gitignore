@@ -35,3 +35,7 @@ Cache/
 
 # Added by Lens Studio (LEAF plugin)
 leaf_plugin_settings.json
+
+# Local scratch shots, do not commit
+devpost/screens/demo-check/
+check*_pre.png
