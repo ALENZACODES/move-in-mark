@@ -38,8 +38,9 @@ const BODY_SIZE   = 100
 const BUTTON_SIZE = 130
 const NOTE_SIZE   = 55
 
-// Consistent card inner padding (cm) on every edge.
+// Consistent card inner padding (cm) on every edge and consistent gap between stacked rows.
 const CARD_PAD = 3
+const ROW_GAP  = 1.5
 
 // Brand colours (navy #011F5B, red #990000) as vec4 for mainPassOverrides.
 const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
@@ -135,37 +136,27 @@ export class MoveInMark extends BaseScriptComponent {
       this.checkpoints.push(this.makeCheckpoint(root, FIXTURES[i], i))
     }
 
-    // Start card (40 × 25 cm) — 1 m in front, a little below eye line.
-    // Uses the three-level scale: TITLE_SIZE / BODY_SIZE / BUTTON_SIZE. 3 cm inner padding.
-    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 40, 25, [
-      { text: "Move-In Mark", size: TITLE_SIZE, y: 6.5,  color: this.navyMat },
-      { text: "8 checks",     size: BODY_SIZE,  y: -0.5, color: this.navyMat },
+    // -------- Start card (42 × 22 cm) — 1 m in front, a little below eye line.
+    // Rows (top→bottom): Title(em 4.1), Body(em 2.28), Button(6). CARD_PAD=3, ROW_GAP=1.5.
+    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 42, 22, [
+      { text: "Move-In Mark", size: TITLE_SIZE, y: 5.95, color: this.navyMat },
+      { text: "8 checks",     size: BODY_SIZE,  y: 1.26, color: this.navyMat },
     ])
-    // Button sits CARD_PAD above the bottom edge; top of button is CARD_PAD + rim.
     this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
-      new vec3(0, -8.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
+      new vec3(0, -4.38, 1.0), new vec3(24, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // Works / Problem card (32 × 18 cm) — created hidden, repositioned when shown.
-    // Title at top with CARD_PAD, two side-by-side buttons centered horizontally.
+    // -------- Works / Problem card (32 × 18 cm) — Title + two side-by-side buttons.
     this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 32, 18, [])
-    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 5.5, 1.0), TITLE_SIZE, this.navyMat)
+    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 3.95, 1.0), TITLE_SIZE, this.navyMat)
     this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
-      new vec3(-7, -3, 1.0), new vec3(12.5, 5.5, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
+      new vec3(-7, -2.6, 1.0), new vec3(12.5, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
     this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
-      new vec3(7, -3, 1.0), new vec3(12.5, 5.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
+      new vec3(7, -2.6, 1.0), new vec3(12.5, 6, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
 
-    // Reasons card (32 × 32 cm) — Title, 3 red buttons, Toronto note.
-    // Equal vertical gaps: CARD_PAD above title, GAP between every row, CARD_PAD below note.
-    // Rows (height, centre-y):
-    //   Title    (4,  +12)
-    //   Button1  (4.5,+6)
-    //   Button2  (4.5,+0)
-    //   Button3  (4.5,-6)
-    //   Toronto  (4,  -12)
-    // All inter-row gaps = 1.5 cm; padding top/bottom = 2 cm.
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 32, 32, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 12, 1.0), TITLE_SIZE, this.navyMat)
-    const reasonYs = [6, 0, -6]
+    // -------- Reasons card (34 × 34 cm) — Title, 3 reason buttons, Toronto note.
+    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, 34, [])
+    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 11.95, 1.0), TITLE_SIZE, this.navyMat)
+    const reasonYs = [6.15, 0.15, -5.85]
     for (let i = 0; i < 3; i++) {
       const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
         new vec3(0, reasonYs[i], 1.0), new vec3(28, 4.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
@@ -173,7 +164,7 @@ export class MoveInMark extends BaseScriptComponent {
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -12, 1.0), NOTE_SIZE, this.navyMat)
+    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -11.48, 1.0), NOTE_SIZE, this.navyMat)
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -185,47 +176,48 @@ export class MoveInMark extends BaseScriptComponent {
     this.floorChevron.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
     this.floorChevron.getTransform().setLocalScale(new vec3(0.15, 0.15, 0.15))
 
-    // Report table + panel, positioned so panel AND mini-room are both in a comfortable view.
-    this.reportTable = global.scene.createSceneObject("ReportTable")
+    // Report group: a report CARD (upright, zero tilt, facing camera) and a separate MINI room below it.
+    // The mini-room sits in its own group well below the card so pins cannot overlap the Start-over button.
+    this.reportTable = global.scene.createSceneObject("ReportGroup")
     this.reportTable.setParent(root)
-    this.reportTable.getTransform().setLocalPosition(new vec3(0, -28, -105))
+    this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
-    this.makeMesh(this.reportTable, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -20, 0), new vec3(32, 40, 26))
-    this.makeMesh(this.reportTable, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(50, 1.5, 36))
+    // --- Report card (48 × 28 cm). Zero tilt / zero roll. Centre at eye-height area ~120 cm.
+    //     Rows: Title, navy STATUS PILL, BODY items list, BUTTON. CARD_PAD=3, ROW_GAP=1.5.
+    const panel = global.scene.createSceneObject("ReportPanel")
+    panel.setParent(this.reportTable)
+    panel.getTransform().setLocalPosition(new vec3(0, -3, -110))
+    panel.getTransform().setLocalRotation(quat.quatIdentity())
+    const panelBgMesh = this.makeRoundedRectMesh(48, 28, 2.0)
+    this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
+    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8.95, 1.0), TITLE_SIZE, this.navyMat)
+    const statusPillMesh = this.makeRoundedRectMesh(22, 4.5, 2.0)
+    this.addMeshVisual(panel, "StatusPill", statusPillMesh, this.navyMat, new vec3(0, 3.15, 1.0))
+    this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 3.15, 2.0), BODY_SIZE, this.whiteMat)
+    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, -1.74, 1.0), BODY_SIZE, this.navyMat)
+    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
+      new vec3(0, -7.38, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // Mini room floor laid flat on the FRONT half of the tabletop so the panel can't overlap it.
-    const miniFloor = this.makeMesh(this.reportTable, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 2.2, 8), new vec3(0.26, 1, 0.26))
+    // --- Mini-room table placed BELOW the report card, 5 cm below the card's bottom edge.
+    //     Card bottom (world y) = -3 + (-14) = -17. Table top at y = -17 - 5 - tableTopHalfHeight(0.75) = ~ -22.75.
+    const mini = global.scene.createSceneObject("MiniRoom")
+    mini.setParent(this.reportTable)
+    mini.getTransform().setLocalPosition(new vec3(0, -40, -110))
+    this.makeMesh(mini, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -22, 0), new vec3(30, 44, 24))
+    this.makeMesh(mini, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(40, 1.5, 30))
+    const miniFloor = this.makeMesh(mini, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 2.2, 0), new vec3(0.24, 1, 0.24))
     miniFloor.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
-
-    // Mini dots on the FRONT half of the tabletop, forward of the panel.
     for (let i = 0; i < FIXTURES.length; i++) {
       const cfg = FIXTURES[i]
       const rad = cfg.azimuthDeg * Math.PI / 180
       const dx = Math.sin(rad) * 8
       const dz = -Math.cos(rad) * 8
-      const dotPos = new vec3(dx, 4, 8 + dz)
-      this.checkpoints[i].miniDotGreen = this.makeMesh(this.reportTable, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(3, 3, 3))
-      this.checkpoints[i].miniDotRed = this.makeMesh(this.reportTable, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(3, 3, 3))
+      const dotPos = new vec3(dx, 4, dz)
+      this.checkpoints[i].miniDotGreen = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(3, 3, 3))
+      this.checkpoints[i].miniDotRed = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(3, 3, 3))
       this.checkpoints[i].miniDotGreen.enabled = false
       this.checkpoints[i].miniDotRed.enabled = false
     }
-
-    // Report panel wrapper (unit scale) RAISED so its Start-over button clears the dots and the mini room.
-    const panel = global.scene.createSceneObject("ReportPanel")
-    panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 26, -14))
-    panel.getTransform().setLocalRotation(quat.fromEulerAngles(-0.22, 0, 0))
-    const panelBgMesh = this.makeRoundedRectMesh(46, 34, 2.0)
-    this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
-    // Content: TITLE, navy STATUS PILL, BODY items list, BUTTON at bottom (bottom lives at y=-11 → 15 cm above the tabletop).
-    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 11, 1.0), TITLE_SIZE, this.navyMat)
-    // Navy status pill with WHITE "X of 8 OK" text.
-    const statusPillMesh = this.makeRoundedRectMesh(20, 4.5, 2.0)
-    this.addMeshVisual(panel, "StatusPill", statusPillMesh, this.navyMat, new vec3(0, 4.5, 1.0))
-    this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 4.5, 2.0), BODY_SIZE, this.whiteMat)
-    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, -2.5, 1.0), BODY_SIZE, this.navyMat)
-    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
-      new vec3(0, -12, 1.0), new vec3(22, 5, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
   }
 
   private makeCheckpoint(parent: SceneObject, cfg: FixtureConfig, idx: number): Checkpoint {
@@ -335,7 +327,7 @@ export class MoveInMark extends BaseScriptComponent {
 
   // Build a filled rounded-rectangle mesh in the XY plane facing +Z.
   // Center fan triangulation with `segments` arc samples per corner.
-  private makeRoundedRectMesh(widthCm: number, heightCm: number, radiusCm: number, segments: number = 10): RenderMesh {
+  private makeRoundedRectMesh(widthCm: number, heightCm: number, radiusCm: number, segments: number = 20): RenderMesh {
     const hw = widthCm * 0.5
     const hh = heightCm * 0.5
     const r = Math.min(radiusCm, hw, hh)
@@ -427,15 +419,16 @@ export class MoveInMark extends BaseScriptComponent {
     root.getTransform().setLocalScale(new vec3(1, 1, 1))
 
     // Thin white outline rim BEHIND the fill — rounded corners, 1.2 cm button radius.
+    // Rim sits 0.3 cm behind the fill so nothing can blend through the coloured face.
     const rimPad = 0.8
     const fillR = 1.2
     const rimR = fillR + rimPad
     const rimMesh = this.makeRoundedRectMesh(size.x + rimPad * 2, size.y + rimPad * 2, rimR)
-    this.addMeshVisual(root, "Rim", rimMesh, this.whiteMat, new vec3(0, 0, -0.1))
+    this.addMeshVisual(root, "Rim", rimMesh, this.whiteMat, new vec3(0, 0, -0.3))
 
     // Coloured fill, centred.
     const fillMesh = this.makeRoundedRectMesh(size.x, size.y, fillR)
-    const fill = this.addMeshVisual(root, "Fill", fillMesh, bgMat, new vec3(0, 0, 0.1))
+    const fill = this.addMeshVisual(root, "Fill", fillMesh, bgMat, new vec3(0, 0, 0))
     const fillVisual = fill.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
 
     // Label text child
