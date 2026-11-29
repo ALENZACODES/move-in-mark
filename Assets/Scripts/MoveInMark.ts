@@ -112,30 +112,30 @@ export class MoveInMark extends BaseScriptComponent {
       this.checkpoints.push(this.makeCheckpoint(root, FIXTURES[i], i))
     }
 
-    // Start card — 1m in front, slightly below eye line
-    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -15, -100), 60, 30, [
-      { text: "Move-In Mark", size: 56, y: 9, color: this.navyMat },
-      { text: "8 checks", size: 36, y: -1, color: this.navyMat },
+    // Start card (~40 × 25 cm) — 1 m in front, a little below eye line
+    this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 40, 25, [
+      { text: "Move-In Mark", size: 200, y: 7,  color: this.navyMat },
+      { text: "8 checks",     size: 110, y: -1, color: this.navyMat },
     ])
-    this.startButton = this.makeButton(this.startCard, "StartButton", "Start", new vec3(0, -8, 0.5), new vec3(20, 7, 1), this.navyMat, this.whiteMat, 32)
+    this.startButton = this.makeButton(this.startCard, "StartButton", "Start", new vec3(0, -9, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, 150)
 
-    // Works / Problem card — created now (hidden), repositioned when shown
-    this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 60, 30, [])
-    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 8, 0.5), 28, this.navyMat)
-    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works", new vec3(-14, -6, 0.5), new vec3(22, 8, 1), this.navyMat, this.whiteMat, 32)
-    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem", new vec3(14, -6, 0.5), new vec3(22, 8, 1), this.redMat, this.whiteMat, 32)
+    // Works / Problem card (~30 × 15 cm) — created hidden, repositioned when shown
+    this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 32, 16, [])
+    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 5, 1.0), 110, this.navyMat)
+    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works", new vec3(-7.5, -3, 1.0), new vec3(13, 6, 1), this.navyMat, this.whiteMat, 140)
+    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem", new vec3(7.5, -3, 1.0), new vec3(13, 6, 1), this.redMat, this.whiteMat, 125)
 
-    // Reasons card
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 70, 50, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 19, 0.5), 28, this.navyMat)
+    // Reasons card (~32 × 26 cm) — header, 3 buttons, Toronto line all fit
+    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 32, 26, [])
+    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 10.5, 1.0), 110, this.navyMat)
     for (let i = 0; i < 3; i++) {
-      const y = 8 - i * 10
-      const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "", new vec3(0, y, 0.5), new vec3(58, 8, 1), this.redMat, this.whiteMat, 26)
+      const y = 4.5 - i * 4.5
+      const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "", new vec3(0, y, 1.0), new vec3(28, 4, 1), this.redMat, this.whiteMat, 85)
       this.reasonButtons.push(btn)
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -20, 0.5), 18, this.navyMat)
+    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -10, 1.0), 55, this.navyMat)
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -147,36 +147,39 @@ export class MoveInMark extends BaseScriptComponent {
     this.floorChevron.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
     this.floorChevron.getTransform().setLocalScale(new vec3(0.15, 0.15, 0.15))
 
-    // Report table + panel
+    // Report table + panel (~45 × 30 cm panel)
     this.reportTable = global.scene.createSceneObject("ReportTable")
     this.reportTable.setParent(root)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, -35, -100))
 
-    const base = this.makeMesh(this.reportTable, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -37, 0), new vec3(60, 75, 40))
-    const top = this.makeMesh(this.reportTable, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(80, 3, 50))
+    const base = this.makeMesh(this.reportTable, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -22, 0), new vec3(40, 44, 30))
+    const top = this.makeMesh(this.reportTable, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(50, 1.5, 35))
 
     // Mini room floor (laid flat on table top)
-    const miniFloor = this.makeMesh(this.reportTable, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 3, -5), new vec3(0.3, 1, 0.3))
+    const miniFloor = this.makeMesh(this.reportTable, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 2.2, -2), new vec3(0.3, 1, 0.3))
     miniFloor.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
 
     // Mini dots, 8 around table center at same angles as fixtures but on tabletop
     for (let i = 0; i < FIXTURES.length; i++) {
       const cfg = FIXTURES[i]
       const rad = cfg.azimuthDeg * Math.PI / 180
-      const dx = Math.sin(rad) * 10
-      const dz = -Math.cos(rad) * 10
-      const dotPos = new vec3(dx, 5, -5 + dz)
+      const dx = Math.sin(rad) * 9
+      const dz = -Math.cos(rad) * 9
+      const dotPos = new vec3(dx, 3.5, -2 + dz)
       this.checkpoints[i].miniDotGreen = this.makeMesh(this.reportTable, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2, 2, 2))
       this.checkpoints[i].miniDotRed = this.makeMesh(this.reportTable, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2, 2, 2))
       this.checkpoints[i].miniDotGreen.enabled = false
       this.checkpoints[i].miniDotRed.enabled = false
     }
 
-    // Report panel (upright at back of table)
-    const panel = this.makeMesh(this.reportTable, "ReportPanel", this.boxMesh, this.whiteMat, new vec3(0, 30, -22), new vec3(80, 60, 1))
-    panel.getTransform().setLocalRotation(quat.fromEulerAngles(-0.25, 0, 0))
-    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 0, 1), 20, this.navyMat)
-    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over", new vec3(0, -22, 1), new vec3(28, 7, 1), this.navyMat, this.whiteMat, 20)
+    // Report panel wrapper (unit scale) so Text3D / buttons don't inherit the panel's visual scale.
+    const panel = global.scene.createSceneObject("ReportPanel")
+    panel.setParent(this.reportTable)
+    panel.getTransform().setLocalPosition(new vec3(0, 18, -14))
+    panel.getTransform().setLocalRotation(quat.fromEulerAngles(-0.22, 0, 0))
+    this.makeMesh(panel, "PanelBg", this.boxMesh, this.whiteMat, new vec3(0, 0, 0), new vec3(46, 32, 1))
+    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8, 1.0), 110, this.navyMat)
+    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over", new vec3(0, -12, 1.0), new vec3(22, 5, 1), this.navyMat, this.whiteMat, 120)
   }
 
   private makeCheckpoint(parent: SceneObject, cfg: FixtureConfig, idx: number): Checkpoint {
@@ -272,21 +275,21 @@ export class MoveInMark extends BaseScriptComponent {
     return card
   }
 
-  private addText(parent: SceneObject, name: string, text: string, pos: vec3, size: number, _mat: Material): Text3D {
+  private addText(parent: SceneObject, name: string, text: string, pos: vec3, size: number, mat: Material): Text3D {
     const obj = global.scene.createSceneObject(name)
     obj.setParent(parent)
     obj.getTransform().setLocalPosition(pos)
-    const t = obj.createComponent("Component.Text3D") as Text3D
-    t.text = text
-    t.size = size
-    if (this.uiFont) t.fontSource = this.uiFont
-    return t
+    return this.addTextDirect(obj, text, size, mat)
   }
 
-  private addTextDirect(obj: SceneObject, text: string, size: number, _mat: Material): Text3D {
+  private addTextDirect(obj: SceneObject, text: string, size: number, mat: Material): Text3D {
     const t = obj.createComponent("Component.Text3D") as Text3D
     t.text = text
     t.size = size
+    // Flat-ish extruded letters so the unlit tint reads cleanly on cards.
+    t.extrusionDepth = 0.02
+    t.clearMaterials()
+    t.addMaterial(mat)
     if (this.uiFont) t.fontSource = this.uiFont
     return t
   }
@@ -412,7 +415,7 @@ export class MoveInMark extends BaseScriptComponent {
   }
 
   private cardPositionNear(fixtureWorld: vec3): vec3 {
-    // Clamp card height between 1.2m and 1.6m, offset slightly toward user (toward origin in XZ, shorten by 30cm)
+    // Place the card between fixture and user, at a comfortable eye-level height.
     const flat = new vec3(fixtureWorld.x, 0, fixtureWorld.z)
     const dist = Math.sqrt(flat.x * flat.x + flat.z * flat.z)
     if (dist < 1) return new vec3(0, Math.min(Math.max(fixtureWorld.y, -40), 0), -80)
@@ -420,9 +423,7 @@ export class MoveInMark extends BaseScriptComponent {
     const factor = (dist - pull) / dist
     const px = flat.x * factor
     const pz = flat.z * factor
-    // Clamp y so card height from floor ∈ [120, 160] — camera eye assumed at y=0 ≙ 160cm floor-height
-    // floorY = y - 160 becomes negative; we want card world-y such that floor-height is 120..160.
-    // floor-height = cardY + 160. So cardY ∈ [-40, 0]. Clamp accordingly.
+    // Clamp card world-y so floor-height ≈ 120..160 cm (camera eye assumed at y=0 ≙ 160 cm).
     let cy = fixtureWorld.y
     if (cy < -40) cy = -40
     if (cy > 0) cy = 0
