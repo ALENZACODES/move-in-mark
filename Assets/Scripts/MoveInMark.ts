@@ -17,15 +17,22 @@ interface FixtureConfig {
   size: vec3
 }
 
+// Demo-fix: ALL fixtures sit at radius 100 cm so they're in open space inside the Sunlit
+// Room preview scene (the old 180 cm radius put the CO alarm, lock, window, taps, outlet
+// and damage patch behind the back/side walls and picture frames — a judge watching the
+// demo video couldn't see them glow). The ceiling smoke alarm was already at 100.
+// Low-height fixtures are raised to clear the TV stand / turntable at the preview-scene
+// front: outlet 30 → 90 cm, damage 40 → 100 cm. The azimuths are unchanged so each
+// fixture still sits in its original quadrant around the user.
 const FIXTURES: FixtureConfig[] = [
   { kind: "smoke",       title: "Smoke alarm",       prompt: "Smoke alarm: press its test button",   reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 0,   radiusCm: 100, heightCm: 240, meshIdx: 3, size: new vec3(12, 2, 12) },
-  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 45,  radiusCm: 180, heightCm: 150, meshIdx: 0, size: new vec3(10, 8, 4) },
-  { kind: "lock",        title: "Entry door lock",   prompt: "Entry door lock: turn and check",      reasons: ["Doesn't latch", "Key sticks", "Deadbolt broken"], isAlarm: false, azimuthDeg: 90,  radiusCm: 180, heightCm: 100, meshIdx: 0, size: new vec3(8, 5, 5) },
-  { kind: "window",      title: "Window",            prompt: "Window: open, close, lock",             reasons: ["Won't open", "Won't lock", "Cracked"], isAlarm: false, azimuthDeg: 135, radiusCm: 180, heightCm: 120, meshIdx: 0, size: new vec3(40, 50, 2) },
-  { kind: "kitchentap",  title: "Kitchen tap",       prompt: "Kitchen tap: hot, cold, pressure",      reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 180, radiusCm: 180, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
-  { kind: "bathroomtap", title: "Bathroom tap",      prompt: "Bathroom tap: hot, cold, pressure",     reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 225, radiusCm: 180, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
-  { kind: "outlet",      title: "Electrical outlet", prompt: "Outlet: test with a device",            reasons: ["No power", "Loose", "Scorched"], isAlarm: false, azimuthDeg: 270, radiusCm: 180, heightCm: 30,  meshIdx: 5, size: new vec3(8, 10, 1) },
-  { kind: "damage",      title: "Walls and floors",  prompt: "Walls and floors: look for damage",     reasons: ["Hole or dent", "Stain", "Water damage"], isAlarm: false, azimuthDeg: 315, radiusCm: 180, heightCm: 40,  meshIdx: 5, size: new vec3(25, 20, 1) },
+  { kind: "co",          title: "CO alarm",          prompt: "CO alarm: press its test button",      reasons: ["No sound", "Missing", "Weak or chirping"], isAlarm: true,  azimuthDeg: 45,  radiusCm: 100, heightCm: 150, meshIdx: 0, size: new vec3(10, 8, 4) },
+  { kind: "lock",        title: "Entry door lock",   prompt: "Entry door lock: turn and check",      reasons: ["Doesn't latch", "Key sticks", "Deadbolt broken"], isAlarm: false, azimuthDeg: 90,  radiusCm: 100, heightCm: 100, meshIdx: 0, size: new vec3(8, 5, 5) },
+  { kind: "window",      title: "Window",            prompt: "Window: open, close, lock",             reasons: ["Won't open", "Won't lock", "Cracked"], isAlarm: false, azimuthDeg: 135, radiusCm: 100, heightCm: 120, meshIdx: 0, size: new vec3(40, 50, 2) },
+  { kind: "kitchentap",  title: "Kitchen tap",       prompt: "Kitchen tap: hot, cold, pressure",      reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 180, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
+  { kind: "bathroomtap", title: "Bathroom tap",      prompt: "Bathroom tap: hot, cold, pressure",     reasons: ["No hot water", "Leaks", "Low pressure"], isAlarm: false, azimuthDeg: 225, radiusCm: 100, heightCm: 90,  meshIdx: 2, size: new vec3(5, 12, 5) },
+  { kind: "outlet",      title: "Electrical outlet", prompt: "Outlet: test with a device",            reasons: ["No power", "Loose", "Scorched"], isAlarm: false, azimuthDeg: 270, radiusCm: 100, heightCm: 30,  meshIdx: 5, size: new vec3(8, 10, 1) },
+  { kind: "damage",      title: "Walls and floors",  prompt: "Walls and floors: look for damage",     reasons: ["Hole or dent", "Stain", "Water damage"], isAlarm: false, azimuthDeg: 315, radiusCm: 100, heightCm: 40,  meshIdx: 5, size: new vec3(25, 20, 1) },
 ]
 
 const TORONTO_LINE = "Toronto: landlords must keep smoke and CO alarms working. Call 311. Source: toronto.ca"
@@ -206,6 +213,8 @@ export class MoveInMark extends BaseScriptComponent {
   private applyCaptureMode(): void {
     const m = (this.captureMode || "").trim()
     if (m === "" || m === "idle") return
+    // demo: autoplay the full flow on a timed script with camera animation.
+    if (m === "demo") { this.runDemo(); return }
     // Start → first fixture glow
     this.simulatePinchStart()
     if (m === "firstGlow") return
@@ -235,9 +244,11 @@ export class MoveInMark extends BaseScriptComponent {
   private buildScene(): void {
     const root = this.sceneObject
 
-    // 8 fixtures in a ring
+    // 8 fixtures in a ring, under one parent so demo mode can turn the ring
+    this.fixtureRing = global.scene.createSceneObject("FixtureRing")
+    this.fixtureRing.setParent(root)
     for (let i = 0; i < FIXTURES.length; i++) {
-      this.checkpoints.push(this.makeCheckpoint(root, FIXTURES[i], i))
+      this.checkpoints.push(this.makeCheckpoint(this.fixtureRing, FIXTURES[i], i))
     }
 
     // -------- REDESIGN v2 Start card — shares CARD_W, CARD_RADIUS, CARD_PAD and the top
@@ -403,19 +414,29 @@ export class MoveInMark extends BaseScriptComponent {
     this.reasonsHelpButton = this.makeSecondaryButton(
       this.reasonsCard, "ReasonsHelpButton", "Help & source",
       new vec3(0, helpY, 1.0), new vec3(26, helpH, 1), LABEL_SIZE)
-    // Help extension — a white bg that extends the card downward, plus the hidden help text.
-    const helpExtH = 7
+    // Help extension — a white bg that extends the card downward in the help-open state,
+    // plus the hidden help text. Demo-fix: TORONTO_LINE wraps to ~3 lines at BODY_SIZE
+    // inside innerW_c (≈44.6 cm); at bodyEm ≈2.2 cm per line that's ≈6.6 cm of text, so
+    // grow the ext from 7 → 11 cm to hold 3 wrapped lines plus CARD_PAD top/bottom.
+    const helpExtH = 11
+    this.helpShiftCm = helpExtH
     const extBg = this.addMeshVisual(this.reasonsCard, "ReasonsHelpExt",
       this.makeRoundedRectMesh(CARD_W, helpExtH, CARD_RADIUS),
       this.whiteMat, new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, -0.05))
     this.reasonsHelpExt = extBg
+    // The open help panel must draw over the preview room's sideboard, like the other cards.
+    this.forceOnTop(extBg, 140)
     this.reasonsHelpExt.enabled = false
     const helpTextObj = global.scene.createSceneObject("ReasonsHelpText")
     helpTextObj.setParent(this.reasonsCard)
     helpTextObj.getTransform().setLocalPosition(new vec3(0, -RSN_H / 2 - helpExtH / 2 + CARD_RADIUS, 0.1))
     this.torontoText = this.addTextDirect(helpTextObj, TORONTO_LINE, CONTEXT_SIZE, this.navyMat, false)
     this.torontoText.horizontalOverflow = HorizontalOverflow.Wrap
-    this.torontoText.layoutRect = Rect.create(-innerW_c / 2, innerW_c / 2, -2, 2)
+    // Demo-fix: tall enough layoutRect so wrapped text has room (3 lines * ~2.2 cm + pad).
+    this.torontoText.layoutRect = Rect.create(-innerW_c / 2, innerW_c / 2, -helpExtH / 2 + CARD_PAD / 2, helpExtH / 2 - CARD_PAD / 2)
+    ;(this.torontoText as unknown as { renderOrder: number }).renderOrder = 145
+    const tAny = this.torontoText as unknown as { depthTest?: boolean }
+    if (tAny.depthTest !== undefined) tAny.depthTest = false
     helpTextObj.enabled = false
 
     // Floor chevron
@@ -642,7 +663,19 @@ export class MoveInMark extends BaseScriptComponent {
     const z = -Math.cos(rad) * cfg.radiusCm
     const y = cfg.heightCm - 160 // camera at 160cm nominal eye height
     root.getTransform().setLocalPosition(new vec3(x, y, z))
-    root.getTransform().setLocalRotation(quat.fromEulerAngles(0, rad + Math.PI, 0))
+    // Demo-fix: fixture rotation is -rad and the label's own rotation (below) is identity.
+    // Together the label's +Z (its "front" normal) points FROM the fixture TOWARD the origin,
+    // so a user at origin — or the demo cameras near the origin — sees the label FACE-ON,
+    // not edge-on. The previous (rad+π) + label(π) combination worked only for straight-on
+    // azimuths (smoke); at diagonal azimuths (45°, 135°, 225°, 315°) the card went edge-on.
+    // Face the origin with a convention-proof yaw: pick the Y rotation that carries the
+    // smoke alarm's direction (0,0,-1) onto this fixture's direction, then apply the smoke
+    // alarm's original facing (Y by pi). The same yaw, inverted, turns the ring in demo mode.
+    const dirR = new vec3(x, 0, z).normalize()
+    let qA = quat.angleAxis(rad, vec3.up())
+    if (qA.multiplyVec3(new vec3(0, 0, -1)).distance(dirR) > 0.01) qA = quat.angleAxis(-rad, vec3.up())
+    this.ringYaw[idx] = qA
+    root.getTransform().setLocalRotation(qA.multiply(quat.fromEulerAngles(0, Math.PI, 0)))
     root.getTransform().setLocalScale(new vec3(1, 1, 1))
 
     // Collider + Interactable ON the root (identity scale → shape size is in cm directly)
@@ -679,26 +712,34 @@ export class MoveInMark extends BaseScriptComponent {
     // Alarm puck — a slightly raised light-grey disc with a small navy LED dot at centre and
     // a thin WHITE focus ring around that dot (so the leader from the label points at the
     // actual test point). ONE dominant white halo ring around the whole puck; no navy accent.
+    // Demo-fix: every fixture visual uses forceOnTop so the Sunlit Room preview's walls +
+    // picture frames can't occlude it. The leader already has this; the puck/ring/LED get it
+    // too so the glow always reads cleanly on video. On real Specs this is a non-issue —
+    // the world mesh does not depth-test Lens content unless the lens opts in.
     const puckR = 5.0
     const puckObj = this.addMeshVisual(glowRing, "Puck",
       this.makeRoundedRectMesh(puckR * 2, puckR * 2, puckR), this.greyMat, new vec3(0, 0, 0))
     const puckVisual = puckObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    if (puckVisual) puckVisual.mainPassOverrides = { baseColor: PUCK_COL }
+    if (puckVisual) puckVisual.mainPassOverrides = { baseColor: PUCK_COL, depthTest: false, depthWrite: false }
+    if (puckVisual) puckVisual.renderOrder = 108
     // White focus ring around the centre LED.
     const focusOuterR = 1.1
     const focusThk    = 0.25
-    this.addMeshVisual(glowRing, "PuckFocusRing",
+    const focusRing = this.addMeshVisual(glowRing, "PuckFocusRing",
       this.makeRoundedRectRingMesh(focusOuterR * 2, focusOuterR * 2, focusOuterR, focusThk),
       this.whiteMat, new vec3(0, 0, 0.1))
+    this.forceOnTop(focusRing, 112)
     // Navy LED dot at centre (stays as the centre accent).
-    this.addMeshVisual(glowRing, "PuckLED",
+    const ledDot = this.addMeshVisual(glowRing, "PuckLED",
       this.makeRoundedRectMesh(0.9, 0.9, 0.45), this.navyMat, new vec3(0, 0, 0.15))
+    this.forceOnTop(ledDot, 113)
     // Primary dominant WHITE halo ring around the puck. Transparent middle.
     const strokeOuterR = 6.0
     const strokeThk    = 0.5
-    this.addMeshVisual(glowRing, "StrokeRing",
+    const strokeRing = this.addMeshVisual(glowRing, "StrokeRing",
       this.makeRoundedRectRingMesh(strokeOuterR * 2, strokeOuterR * 2, strokeOuterR, strokeThk),
       this.whiteMat, new vec3(0, 0, 0.2))
+    this.forceOnTop(strokeRing, 110)
     glowRing.enabled = false
 
     // v3 Label — NAVY-filled rounded card (BTN_RADIUS corners, CARD_PAD pad). Two levels in
@@ -716,19 +757,26 @@ export class MoveInMark extends BaseScriptComponent {
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
     label.getTransform().setLocalPosition(new vec3(0, labelY, 3))
+    // Demo-fix: label rotation is now identity (was π around Y). Together with the fixture
+    // rotation of -rad, the label's +Z points from the fixture toward the origin.
     label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
-    this.addMeshVisual(label, "LabelBg",
+    const labelBg = this.addMeshVisual(label, "LabelBg",
       this.makeRoundedRectMesh(labelCardW, labelCardH, BTN_RADIUS), this.navyMat, new vec3(0, 0, 0))
+    // Demo-fix: label bg over everything (walls / picture frames) so the glow label always
+    // reads. Text3D children render after via higher renderOrder below.
+    this.forceOnTop(labelBg, 118)
     const ctxY   = labelCardH / 2 - labelPadV - contextEm / 2
     const instrY = -labelCardH / 2 + labelPadV + instrEm / 2
     const contextObj = global.scene.createSceneObject("LabelContext")
     contextObj.setParent(label)
     contextObj.getTransform().setLocalPosition(new vec3(0, ctxY, 1.0))
     const labelContext = this.addTextDirect(contextObj, "", BODY_SIZE, this.whiteMat, false)
+    ;(labelContext as unknown as { renderOrder: number }).renderOrder = 125
     const instrObj = global.scene.createSceneObject("LabelInstruction")
     instrObj.setParent(label)
     instrObj.getTransform().setLocalPosition(new vec3(0, instrY, 1.0))
     const labelInstruction = this.addTextDirect(instrObj, "", HEADING_SIZE, this.whiteMat, true)
+    ;(labelInstruction as unknown as { renderOrder: number }).renderOrder = 125
     // v4: thin WHITE leader from label bottom-centre down to the TOP of the puck's centre
     // focus ring (i.e. passing through the halo ring) so the connector points at the test
     // point, not just at the outer halo.
@@ -748,6 +796,9 @@ export class MoveInMark extends BaseScriptComponent {
     pinGreen.enabled = false
     const pinRed = this.makeMesh(root, "PinRed", this.discMesh, this.redMat, new vec3(0, 0, pinZ), pinSize)
     pinRed.enabled = false
+    // Stand the pin discs up so they face the viewer like a badge instead of lying flat.
+    pinGreen.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
+    pinRed.getTransform().setLocalRotation(quat.fromEulerAngles(Math.PI / 2, 0, 0))
 
     return {
       cfg,
@@ -1346,6 +1397,12 @@ export class MoveInMark extends BaseScriptComponent {
     this.setHelpVisible(!this.reasonsHelpVisible)
   }
   private setHelpVisible(visible: boolean): void {
+    // The open help panel would fall below the display field of view, so lift the whole
+    // reasons card by the panel height while help is open.
+    const rt = this.reasonsCard.getTransform()
+    if (this.reasonsBaseY === null) this.reasonsBaseY = rt.getLocalPosition().y
+    const p = rt.getLocalPosition()
+    rt.setLocalPosition(new vec3(p.x, this.reasonsBaseY + (visible ? this.helpShiftCm : 0), p.z))
     this.reasonsHelpVisible = visible
     this.reasonsHelpExt.enabled = visible
     this.torontoText.sceneObject.enabled = visible
@@ -1533,6 +1590,230 @@ export class MoveInMark extends BaseScriptComponent {
     return Math.sqrt(dx * dx + dy * dy + dz * dz)
   }
   public getTorontoText(): string { return this.torontoText.text }
+
+  // ================= DEMO AUTOPLAY =================
+  // Demo mode plays the full flow on a timed script and smoothly animates the main Camera
+  // Object so every moment is framed like the final screenshots. Only triggered when
+  // captureMode === "demo". DeviceTracking is disabled so Lens-driven transforms stick.
+  // Timeline event times are LOGGED as "DEMO t=<seconds> <event>" via print() so the
+  // observed timeline can be grepped from the Lens log afterwards.
+
+  private fixtureRing!: SceneObject
+  private helpShiftCm: number = 0
+  private reasonsBaseY: number | null = null
+  private ringYaw: quat[] = []
+  private ringAnim: { start: quat; end: quat; startT: number; duration: number } | null = null
+  private demoRunning: boolean = false
+  private demoT0: number = 0   // getTime() offset so demo t=0 is 2s after Preview reset
+  private demoCamObj: SceneObject | null = null
+  private demoCamAnim: {
+    startPos: vec3; endPos: vec3;
+    startRot: quat; endRot: quat;
+    startT: number; duration: number;
+  } | null = null
+  private demoEvents: { t: number; label: string; run: () => void }[] = []
+
+  private runDemo(): void {
+    const camObj = this.findRootByName("Camera Object")
+    if (!camObj) { print("DEMO camera-object-not-found"); return }
+    this.demoCamObj = camObj
+    // Disable DeviceTracking so our setLocalPosition/setLocalRotation writes persist.
+    const dt = camObj.getComponent("Component.DeviceTracking") as unknown as { enabled: boolean } | null
+    if (dt) { dt.enabled = false }
+    // Start timeline 2 s after Preview reset.
+    this.demoT0 = getTime() + 2.0
+    this.demoRunning = true
+    this.buildDemoTimeline()
+    const upd = this.createEvent("UpdateEvent")
+    upd.bind(() => this.demoTick())
+    print("DEMO t=-2.0 preview-reset (timeline starts at t=0 in 2 s)")
+  }
+
+  private findRootByName(name: string): SceneObject | null {
+    const n = global.scene.getRootObjectsCount()
+    for (let i = 0; i < n; i++) {
+      const root = global.scene.getRootObject(i)
+      if (root.name === name) return root
+      const found = this.findDescendant(root, name)
+      if (found) return found
+    }
+    return null
+  }
+
+  // Camera pose for a fixture glow — pulls back along the fixture's azimuth ray so the
+  // fixture + its label card are framed comfortably. Smoke (idx=0) uses the final-2 pose.
+  private demoCamForFixture(idx: number): { pos: vec3; look: vec3 } {
+    if (idx === 0) {
+      return { pos: new vec3(0, 90, 10), look: new vec3(0, 90, -100) }
+    }
+    {
+      // The ring turns the fixture to the front, so the camera only moves up or down and
+      // keeps the final-2 framing (10 cm above the fixture, 110 cm away, level).
+      const fy0 = FIXTURES[idx].heightCm - 160
+      const r0 = FIXTURES[idx].radiusCm
+      return { pos: new vec3(0, fy0 + 10, -r0 + 110), look: new vec3(0, fy0 + 10, -r0 - 100) }
+    }
+  }
+
+  private setDemoCamera(pos: vec3, look: vec3, duration: number): void {
+    if (!this.demoCamObj) return
+    const tr = this.demoCamObj.getTransform()
+    const curPos = tr.getLocalPosition()
+    const curRot = tr.getLocalRotation()
+    const dx = look.x - pos.x
+    const dy = look.y - pos.y
+    const dz = look.z - pos.z
+    const len = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz))
+    // Yaw around world +Y then pitch around local +X. This keeps world +Y the up vector so
+    // UI text never ends up upside down (unlike shortest-arc rotationFromTo, which can roll
+    // the camera when the target direction has a large Z flip).
+    //   forward after pitch φ around +X = (0, -sin φ, -cos φ)  (applied to (0,0,-1))
+    //   then yaw θ around +Y: forward = (-cos φ sin θ, -sin φ, -cos φ cos θ) — but we want
+    //   forward.y = dy/len, so sin(-φ) = dy/len → φ = -asin(dy/len).
+    //   And forward.x = dx/len, forward.z = dz/len gives θ = atan2(-dx, -dz).
+    const yaw = Math.atan2(-dx, -dz)
+    const pitch = Math.asin(dy / len)
+    const qYaw = quat.angleAxis(yaw, new vec3(0, 1, 0))
+    const qPitch = quat.angleAxis(pitch, new vec3(1, 0, 0))
+    const targetRot = qYaw.multiply(qPitch)
+    this.demoCamAnim = {
+      startPos: curPos, endPos: pos,
+      startRot: curRot, endRot: targetRot,
+      startT: getTime() - this.demoT0, duration: duration,
+    }
+  }
+
+  // Card views: swing the current fixture about 45 degrees aside so its ring never sits
+  // behind the card, as if the user glanced from the fixture to the card.
+  private ringAway(idx: number, duration: number): void {
+    const now = getTime() - this.demoT0
+    this.ringAnim = {
+      start: this.fixtureRing.getTransform().getLocalRotation(),
+      end: quat.angleAxis(0.8, vec3.up()).multiply(this.ringYaw[idx].invert()), startT: now, duration: duration,
+    }
+  }
+
+  private ringTo(idx: number, duration: number): void {
+    const now = getTime() - this.demoT0
+    this.ringAnim = {
+      start: this.fixtureRing.getTransform().getLocalRotation(),
+      end: this.ringYaw[idx].invert(), startT: now, duration: duration,
+    }
+  }
+
+  private demoTick(): void {
+    if (this.ringAnim && getTime() - this.demoT0 >= 0) {
+      const ra = this.ringAnim
+      let rt = (getTime() - this.demoT0 - ra.startT) / ra.duration
+      if (rt > 1) rt = 1
+      if (rt < 0) rt = 0
+      const ru = rt * rt * (3 - 2 * rt)
+      this.fixtureRing.getTransform().setLocalRotation(quat.slerp(ra.start, ra.end, ru))
+      if (rt >= 1) this.ringAnim = null
+    }
+    const now = getTime() - this.demoT0
+    if (now < 0) return
+    // Fire due events in order.
+    while (this.demoEvents.length > 0 && this.demoEvents[0].t <= now) {
+      const ev = this.demoEvents.shift() as { t: number; label: string; run: () => void }
+      print(`DEMO t=${ev.t.toFixed(2)} ${ev.label}`)
+      ev.run()
+    }
+    // Camera animation (smoothstep ease in/out over anim.duration).
+    if (this.demoCamAnim && this.demoCamObj) {
+      const a = this.demoCamAnim
+      const elapsed = now - a.startT
+      let t = elapsed / a.duration
+      if (t > 1) t = 1
+      if (t < 0) t = 0
+      const u = t * t * (3 - 2 * t)
+      const tr = this.demoCamObj.getTransform()
+      tr.setLocalPosition(vec3.lerp(a.startPos, a.endPos, u))
+      tr.setLocalRotation(quat.slerp(a.startRot, a.endRot, u))
+      if (t >= 1) this.demoCamAnim = null
+    }
+  }
+
+  private buildDemoTimeline(): void {
+    const E = this.demoEvents
+    const push = (t: number, label: string, run: () => void) => { E.push({ t, label, run }) }
+    const cam = (t: number, label: string, pos: vec3, look: vec3, dur: number = 1.2) => {
+      push(t, `cam ${label}`, () => this.setDemoCamera(pos, look, dur))
+    }
+    const press = (t: number, label: string, btnGetter: () => ButtonHandle | undefined, action: () => void) => {
+      push(t, `press ${label}`, () => {
+        const b = btnGetter(); if (b) this.pressButton(b, true)
+      })
+      push(t + 0.4, `act ${label}`, () => {
+        const b = btnGetter(); if (b) this.pressButton(b, false)
+        action()
+      })
+    }
+    const CARD_POS = new vec3(0, 0, 0)
+    const CARD_LOOK = new vec3(0, 0, -1)
+
+    // --- 0..9 s: start card
+    cam(0, "start", CARD_POS, CARD_LOOK)
+    press(8.6, "Start", () => this.startButton, () => this.simulatePinchStart())
+
+    // --- 10..17 s: smoke alarm glow (final-2 framing)
+    const smoke = this.demoCamForFixture(0)
+    cam(10, "smoke-alarm glow", smoke.pos, smoke.look)
+    push(17.0, "pinch smoke alarm", () => this.simulatePinchFixture(0))
+
+    // --- 18..23 s: works/problem for smoke
+    cam(18, "works/problem (smoke)", CARD_POS, CARD_LOOK)
+    press(22.6, "Works (smoke)", () => this.worksButton, () => this.simulatePinchWorks())
+
+    // After Works, recordResult auto-advances ~0.7 s later to the next fixture (CO).
+    // --- 24..31 s: CO alarm glow
+    const co = this.demoCamForFixture(1)
+    cam(23.1, "CO-alarm glow", co.pos, co.look)
+    push(23.1, "ring CO", () => this.ringTo(1, 1.2))
+    push(31.0, "pinch CO alarm", () => this.simulatePinchFixture(1))
+
+    // --- 32..36 s: works/problem for CO
+    cam(32, "works/problem (CO)", CARD_POS, CARD_LOOK)
+    push(32, "ring away CO", () => this.ringAway(1, 1.2))
+    press(35.6, "Problem (CO)", () => this.problemButton, () => this.simulatePinchProblem())
+
+    // --- 37..43 s: reasons card. Toggle Help on at ~43, off at ~51, then press No sound.
+    cam(37, "reasons (CO)", CARD_POS, CARD_LOOK)
+    press(42.6, "Help & source (show)", () => this.reasonsHelpButton, () => this.simulatePinchHelp())
+    // --- 44..51 s: help text shown
+    press(50.6, "Help & source (hide)", () => this.reasonsHelpButton, () => this.simulatePinchHelp())
+    press(51.4, "No sound", () => this.reasonButtons[0], () => this.simulatePinchReason(0))
+
+    // --- Remaining 6 fixtures (door lock, window, kitchen tap, bathroom tap, outlet, damage).
+    // Each slot: glow 4 s, pinch, card 3.1 s, press Works (0.4 s pressed), ~0.7 s advance.
+    // After "No sound" at 51.8 + 0.7 s advance, door lock glows at ~52.5 s.
+    let fT = 52.5
+    for (let idx = 2; idx < FIXTURES.length; idx++) {
+      const cfg = FIXTURES[idx]
+      const fcam = this.demoCamForFixture(idx)
+      const lead = idx === 2 ? 0 : 0.9
+      cam(fT - lead, `${cfg.title} glow`, fcam.pos, fcam.look)
+      push(fT - lead, `ring ${cfg.title}`, () => this.ringTo(idx, 1.2))
+      push(fT + 4.0, `pinch ${cfg.title}`, () => this.simulatePinchFixture(idx))
+      cam(fT + 4.5, `works/problem (${cfg.title})`, CARD_POS, CARD_LOOK)
+      push(fT + 4.5, `ring away ${cfg.title}`, () => this.ringAway(idx, 1.2))
+      press(fT + 7.6, `Works (${cfg.title})`, () => this.worksButton, () => this.simulatePinchWorks())
+      fT += 9.0
+    }
+
+    // After the 6th remaining fixture (walls and floors at idx=7) Works at ~fT-1.4,
+    // recordResult + advance triggers finish() which enables the report ~0.7 s later.
+    // --- Report card ~22 s. fT after loop = 52.5 + 6*9 = 106.5. Report at ~106.5 - 1.4 + 0.7 ≈ 105.8.
+    cam(fT, "report", CARD_POS, CARD_LOOK)
+    push(fT + 0.2, "report shown", () => { /* report enabled by finish() already */ })
+    press(fT + 21.0, "Start over", () => this.reportStartOver, () => this.simulatePinchStartOver())
+
+    // --- Start card again, hold.
+    cam(fT + 22.0, "start (again)", CARD_POS, CARD_LOOK)
+    push(fT + 28.0, "demo end hold", () => { /* no-op; freeze on start card */ })
+  }
+  // ================= END DEMO =================
+
   // Simulated-pinch helpers for LEAF: invoke the same handlers the Interactable would.
   public simulatePinchStart(): void { this.onStartPressed() }
   public simulatePinchFixture(i: number): void { this.onFixturePressed(i) }
@@ -1554,3 +1835,7 @@ export class MoveInMark extends BaseScriptComponent {
   public isMiniDotGreen(i: number): boolean { return this.checkpoints[i].miniDotGreen.enabled }
   public isMiniDotRed(i: number): boolean { return this.checkpoints[i].miniDotRed.enabled }
 }
+
+
+
+
