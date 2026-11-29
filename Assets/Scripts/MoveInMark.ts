@@ -30,16 +30,38 @@ const FIXTURES: FixtureConfig[] = [
 
 const TORONTO_LINE = "Toronto: landlords must keep smoke and CO alarms working. Call 311. Source: toronto.ca"
 
-// Exactly three type levels: Title / Body / Button label. The Toronto note uses BODY_SIZE.
-const TITLE_SIZE  = 180
-const BODY_SIZE   = 100
-const BUTTON_SIZE = 130
+// REDESIGN v2 shared spec: calibrated from a 636x1024 portrait capture at z=-110 where
+// ~10 px = 1 cm. TITLE 180 measured ~60 px tall before, so each size unit is ~0.333 px.
+// Font sizes:
+//   HEADING_SIZE   130  →  ~42 px glyph height (main headings like "Move-In Report")
+//   LABEL_SIZE      95  →  ~32 px (button labels, big status glyph)
+//   BODY_SIZE       90  →  ~30 px (instructions, issue text, body)
+//   CONTEXT_SIZE    70  →  ~23 px (small context labels like "Check N of 8")
+// TITLE_SIZE and BUTTON_SIZE kept as aliases so screens 2..4 (not recaptured in v2 Part A)
+// continue to compile; screens 2..4 will migrate to the new names in later v2 parts.
+const HEADING_SIZE = 130
+const LABEL_SIZE   = 95
+const BODY_SIZE    = 90
+const CONTEXT_SIZE = 70
+const TITLE_SIZE   = HEADING_SIZE
+const BUTTON_SIZE  = LABEL_SIZE
 
-// Consistent card inner padding (cm) on every edge and consistent gap between stacked rows.
-const CARD_PAD = 3
-const ROW_GAP  = 1.5
-// Top problem-line centre Y inside the Report panel (reused in buildScene + finish for the bullet).
+// Shared spec for cards + spacing. Screens 2..4 still use CARD_PAD / ROW_GAP transitively.
+const CARD_W        = 51    // cm, all main cards (Screen 5 first)
+const CARD_PAD      = 3.2   // cm, inset on every side
+const CARD_RADIUS   = 2.4   // cm, card corner radius
+const BTN_RADIUS    = 1.5   // cm, primary + secondary button corner radius
+const BTN_HEIGHT    = 6.8   // cm, primary button height
+const SPACE_SM      = 1.6   // cm (16 px)
+const SPACE_MD      = 2.4   // cm (24 px)
+const SPACE_LG      = 3.2   // cm (32 px)
+const ROW_GAP       = SPACE_SM  // legacy alias used by screens 2..4
+// Top problem-line centre Y inside the (OLD) Report panel. Not used in v2 layout but kept
+// so the legacy reportItemTexts pool can still receive a sane default local position.
 const REPORT_FIRST_LINE_Y = -3.0
+
+// Light grey divider colour (#D9DCE3) applied via mainPassOverrides on the shared greyMat.
+const DIVIDER_COL = new vec4(0.851, 0.863, 0.890, 1)
 
 // Brand colours (navy #011F5B, red #990000) as vec4 for mainPassOverrides.
 const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
@@ -120,10 +142,27 @@ export class MoveInMark extends BaseScriptComponent {
   private reportTable!: SceneObject
   private reportText!: Text3D
   private reportStatus!: Text3D
-  private reportBody!: Text3D
-  private reportItemTexts: Text3D[] = []   // per-line left-aligned pool
-  private reportBullet!: SceneObject        // red dot prefixed before the first problem line
+  private reportBody!: Text3D                // hidden, kept for LEAF summary.text
+  private reportItemTexts: Text3D[] = []     // hidden pool, kept for LEAF summary.text
+  private reportBullet!: SceneObject         // legacy, hidden
   private startOverButton!: ButtonHandle
+  private miniRoom!: SceneObject             // kept for fixture pin SceneObjects; disabled on report
+  // v2 report composition:
+  private reportCard!: SceneObject            // one upright card containing everything
+  private reportHeaderTitle!: Text3D         // "Move-In Report"
+  private reportIssueCount!: Text3D          // "1 issue found" / "No issues found"
+  private reportIssueRows: { row: SceneObject; mark: SceneObject; text: Text3D }[] = [] // up to 8
+  private reportStatusVisible!: Text3D       // "7 of 8 checks marked OK" (navy regular)
+  private reportStatusCheck!: SceneObject    // small navy check beside status
+  private reportGridCells: {
+    cell: SceneObject
+    okMark: SceneObject
+    issueMark: SceneObject
+    text: Text3D
+    divider: SceneObject
+  }[] = []                                   // 8 cells in a 2x4 grid
+  private reportToronto!: Text3D             // compact Toronto note
+  private reportStartOver!: ButtonHandle     // secondary (navy outline + navy label)
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -237,95 +276,151 @@ export class MoveInMark extends BaseScriptComponent {
     this.floorChevron.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
     this.floorChevron.getTransform().setLocalScale(new vec3(0.15, 0.15, 0.15))
 
-    // Report group: a report CARD (upright, zero tilt, facing camera) and a separate MINI room below it.
-    // The mini-room sits in its own group well below the card so pins cannot overlap the Start-over button.
+    // ---------- REDESIGN v2 Report screen ----------
+    // ONE upright card. Results shown as a labelled 2 x 4 grid inside the same surface.
+    // No detached mini-room (the MiniRoom scene object is kept only as a hidden parent so
+    // the per-fixture dot SceneObjects LEAF polls via isMiniDot* still exist).
     this.reportTable = global.scene.createSceneObject("ReportGroup")
     this.reportTable.setParent(root)
     this.reportTable.getTransform().setLocalPosition(new vec3(0, 0, 0))
 
-    // --- Report card (50 × 28 cm). Zero tilt / zero roll. Card lifted further so its bottom
-    //     edge stays well inside the SPECS display FOV, leaving clear room for the mini-room.
-    const panel = global.scene.createSceneObject("ReportPanel")
-    panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 17, -110))
-    panel.getTransform().setLocalRotation(quat.quatIdentity())
-    const panelBgMesh = this.makeRoundedRectMesh(50, 28, 2.0)
-    this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
-    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8.95, 1.0), TITLE_SIZE, this.navyMat, true)
-    const statusPillMesh = this.makeRoundedRectMesh(26, 7, 2.5)
-    this.addMeshVisual(panel, "StatusPill", statusPillMesh, this.navyMat, new vec3(0, 2.5, 1.0))
-    this.reportStatus = this.addText(panel, "ReportStatus", "", new vec3(0, 2.5, 2.0), BUTTON_SIZE, this.whiteMat, true)
-    // Hidden multi-line body kept for LEAF's text search. The parent object is disabled so
-    // the Text3D never renders — only its `.text` is read by LEAF through getReportSummary().
-    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, 0, 1.0), BODY_SIZE, this.redMat, false)
-    this.reportBody.sceneObject.enabled = false
-    // Pool of up to 8 problem-item Text3D lines, each LEFT-ALIGNED (left edge at card pad).
-    const panelLeftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
-    const bodyEm = BODY_SIZE / 43.886      // ~2.28 cm line height
+    this.reportCard = global.scene.createSceneObject("ReportPanel")
+    this.reportCard.setParent(this.reportTable)
+    this.reportCard.getTransform().setLocalPosition(new vec3(0, 0, -110))
+    this.reportCard.getTransform().setLocalRotation(quat.quatIdentity())
+    const CARD_H_V2 = 54
+    const halfW = CARD_W / 2
+    const halfH = CARD_H_V2 / 2
+    const leftX  = -halfW + CARD_PAD
+    const rightX =  halfW - CARD_PAD
+    const innerW = CARD_W - 2 * CARD_PAD
+    this.addMeshVisual(this.reportCard, "PanelBg",
+      this.makeRoundedRectMesh(CARD_W, CARD_H_V2, CARD_RADIUS),
+      this.whiteMat, new vec3(0, 0, 0))
+
+    // --- Row: header (alarm mark + heading).
+    const markSize = 3.6
+    const headerY = halfH - CARD_PAD - 2.1
+    this.makeAlarmMark(this.reportCard, new vec3(leftX + markSize / 2, headerY, 1.0), markSize)
+    const headingObj = global.scene.createSceneObject("ReportHeadingText")
+    headingObj.setParent(this.reportCard)
+    headingObj.getTransform().setLocalPosition(new vec3(leftX + markSize + SPACE_SM, headerY, 1.0))
+    this.reportText = this.addTextDirect(headingObj, "Move-In Report", HEADING_SIZE, this.navyMat, true)
+
+    // --- Row: "N issue(s) found" summary.
+    const issueCountY = headerY - 2.1 - SPACE_SM - 1.0
+    const issueCountObj = global.scene.createSceneObject("ReportIssueCountText")
+    issueCountObj.setParent(this.reportCard)
+    issueCountObj.getTransform().setLocalPosition(new vec3(leftX, issueCountY, 1.0))
+    this.reportIssueCount = this.addTextDirect(issueCountObj, "", BODY_SIZE, this.navyMat, true)
+
+    // --- Row block: per-issue rows (icon + "Fixture - Reason" red text), left-aligned.
+    const issueRowsTopY = issueCountY - 1.0 - SPACE_MD
+    const issueRowH     = 2.8
+    const issueMarkSz   = 2.4
+    for (let i = 0; i < 8; i++) {
+      const row = global.scene.createSceneObject(`ReportIssueRow_${i}`)
+      row.setParent(this.reportCard)
+      row.getTransform().setLocalPosition(new vec3(0, issueRowsTopY - i * issueRowH - issueRowH / 2 + 0.4, 1.0))
+      const mark = this.makeIssueMark(row, new vec3(leftX + issueMarkSz / 2, 0, 0.1), issueMarkSz)
+      const textObj = global.scene.createSceneObject("IssueText")
+      textObj.setParent(row)
+      textObj.getTransform().setLocalPosition(new vec3(leftX + issueMarkSz + SPACE_SM, 0, 0.1))
+      const t = this.addTextDirect(textObj, "", BODY_SIZE, this.redMat, true)
+      row.enabled = false
+      this.reportIssueRows.push({ row, mark, text: t })
+    }
+
+    // --- Row: "N of 8 checks marked OK" (navy regular body, NOT a button, with a small check mark beside).
+    // Space is reserved above for TWO issue rows in the common flow so this does not jump up when the
+    // grid below is the same whether 0 or 1 issue is present.
+    const issueReserve = 2 * issueRowH
+    const statusY = issueRowsTopY - issueReserve - SPACE_MD + 0.8
+    this.reportStatusCheck = this.makeOkMark(this.reportCard, new vec3(leftX + 1.1, statusY, 1.0), 2.0)
+    const statusObj = global.scene.createSceneObject("ReportStatusText")
+    statusObj.setParent(this.reportCard)
+    statusObj.getTransform().setLocalPosition(new vec3(leftX + 2.2 + SPACE_SM, statusY, 1.0))
+    this.reportStatus = this.addTextDirect(statusObj, "", BODY_SIZE, this.navyMat, false)
+
+    // --- Labelled results GRID: 2 columns x 4 rows. Each cell = icon + fixture title.
+    const gridTopY = statusY - 1.0 - SPACE_MD
+    const cellH    = 3.0
+    const colW     = innerW / 2
+    const colCentreX = [leftX + colW / 2, leftX + colW + colW / 2]
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        const i = r * 2 + c
+        const cellCy = gridTopY - r * cellH - cellH / 2
+        const cell = global.scene.createSceneObject(`ReportGridCell_${i}`)
+        cell.setParent(this.reportCard)
+        cell.getTransform().setLocalPosition(new vec3(colCentreX[c], cellCy, 1.0))
+        const markSz = 2.0
+        const cellInnerLeft = -colW / 2 + SPACE_SM
+        const okMark = this.makeOkMark(cell, new vec3(cellInnerLeft + markSz / 2, 0, 0.1), markSz)
+        okMark.enabled = false
+        const issueMark = this.makeIssueMark(cell, new vec3(cellInnerLeft + markSz / 2, 0, 0.1), markSz)
+        issueMark.enabled = false
+        const textObj = global.scene.createSceneObject("CellText")
+        textObj.setParent(cell)
+        textObj.getTransform().setLocalPosition(new vec3(cellInnerLeft + markSz + SPACE_SM, 0, 0.1))
+        const t = this.addTextDirect(textObj, FIXTURES[i].title, Math.round(CONTEXT_SIZE * 1.1), this.navyMat, false)
+        let divider!: SceneObject
+        if (r > 0 && c === 0) {
+          const dividerY = gridTopY - r * cellH
+          divider = this.makeDivider(this.reportCard, new vec3(0, dividerY, 1.0), innerW)
+        } else {
+          divider = global.scene.createSceneObject(`ReportGridDividerDummy_${i}`)
+          divider.setParent(this.reportCard)
+          divider.enabled = false
+        }
+        this.reportGridCells.push({ cell, okMark, issueMark, text: t, divider })
+      }
+    }
+    const gridBottomY = gridTopY - 4 * cellH
+
+    // --- Toronto note (compact, moves here from screen 4; only shown when an alarm failed).
+    const torontoCentreY = gridBottomY - SPACE_MD - 1.6
+    const torontoObj = global.scene.createSceneObject("ReportToronto")
+    torontoObj.setParent(this.reportCard)
+    torontoObj.getTransform().setLocalPosition(new vec3(0, torontoCentreY, 1.0))
+    this.reportToronto = this.addTextDirect(torontoObj, "", CONTEXT_SIZE, this.navyMat, false)
+    this.reportToronto.horizontalOverflow = HorizontalOverflow.Wrap
+    this.reportToronto.layoutRect = Rect.create(-innerW / 2, innerW / 2, -2, 2)
+    this.reportToronto.sceneObject.enabled = false
+
+    // --- "Start over" SECONDARY control: navy ring outline + navy label (smaller than primary).
+    const startOverY = -halfH + CARD_PAD + 2.5
+    this.reportStartOver = this.makeSecondaryButton(
+      this.reportCard, "StartOverButton", "Start over",
+      new vec3(0, startOverY, 1.0), new vec3(18, 5, 1), LABEL_SIZE)
+    this.startOverButton = this.reportStartOver
+
+    // --- Legacy fields kept for LEAF substring checks (getReportSummary stitches these).
+    const hiddenBody = global.scene.createSceneObject("ReportBodyHidden")
+    hiddenBody.setParent(this.reportCard)
+    hiddenBody.getTransform().setLocalPosition(new vec3(0, 0, -10))
+    hiddenBody.enabled = false
+    this.reportBody = this.addTextDirect(hiddenBody, "", BODY_SIZE, this.redMat, false)
     for (let i = 0; i < 8; i++) {
       const lineObj = global.scene.createSceneObject(`ReportItem_${i}`)
-      lineObj.setParent(panel)
-      lineObj.getTransform().setLocalPosition(new vec3(panelLeftPad, REPORT_FIRST_LINE_Y - i * bodyEm, 1.0))
-      const t = this.addTextDirect(lineObj, "", BODY_SIZE, this.redMat, false)
-      // Keep the Text3D's own anchor and size the layoutRect so we can measure width later.
-      t.horizontalOverflow = HorizontalOverflow.Overflow
+      lineObj.setParent(this.reportCard)
+      lineObj.getTransform().setLocalPosition(new vec3(0, 0, -10))
       lineObj.enabled = false
-      this.reportItemTexts.push(t)
+      this.reportItemTexts.push(this.addTextDirect(lineObj, "", BODY_SIZE, this.redMat, false))
     }
-    // Red dot that prefixes the first problem line (sits to the left of the text; positioned in finish()).
     this.reportBullet = global.scene.createSceneObject("ReportBullet")
-    this.reportBullet.setParent(panel)
-    const bulletVisual = this.reportBullet.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
-    bulletVisual.mesh = this.sphereMesh
-    bulletVisual.clearMaterials(); bulletVisual.addMaterial(this.redMat)
-    this.reportBullet.getTransform().setLocalScale(new vec3(1.2, 1.2, 1.2))
+    this.reportBullet.setParent(this.reportCard)
     this.reportBullet.enabled = false
-    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
-      new vec3(0, -9.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // --- Mini-room floor plan: 18 × 10 cm white floor, framed by 4 navy bars of equal 0.7 cm
-    //     thickness (outer bounds ~19.4 × 11.4 cm) so every side reads the same width in the
-    //     image despite the -25° tilt foreshortening. Two 0.3 cm interior walls split the floor
-    //     into 4 rooms (one vertical at x=0, one horizontal at y=0) with 2 pins per room.
-    //     Pin positions: X ∈ {±6.5, ±2.5}, Y ∈ {+2.5, -3.5}. The asymmetric Y offsets equalise
-    //     the angular clearance between each pin row and its nearest floor edge after the tilt
-    //     (top row would otherwise look crowded because the floor top is farther from the camera).
-    //     Pin diameter 1.8 cm → each pin is ≥1.2 cm from any wall or outline edge, no overlap.
-    const mini = global.scene.createSceneObject("MiniRoom")
-    mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -5.3, -70))
-    mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.436, 0, 0))   // -25°
-    const miniFloorMesh = this.makeRoundedRectMesh(18, 10, 1.5)
-    const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
-    this.forceOnTop(floorObj, 100)
-    // Frame — single rounded-rect RING mesh of equal 0.7 cm thickness all round. Inner
-    // corner radius matches the white floor's corner radius so the inner edge coincides
-    // with the floor and all four outer corners are concentric rounded curves.
-    const FT = 0.7
-    const FLOOR_R = 1.5
-    const frameMesh = this.makeRoundedRectRingMesh(18 + 2 * FT, 10 + 2 * FT, FLOOR_R + FT, FT)
-    this.forceOnTop(this.addMeshVisual(mini, "MiniFrame", frameMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
-    // Interior walls — thin navy quads flat on the floor, splitting it into 4 rooms.
-    const WT = 0.3
-    const vWallMesh = this.makeRoundedRectMesh(WT, 10, WT / 2)
-    const hWallMesh = this.makeRoundedRectMesh(18, WT, WT / 2)
-    this.forceOnTop(this.addMeshVisual(mini, "WallV", vWallMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
-    this.forceOnTop(this.addMeshVisual(mini, "WallH", hWallMesh, this.navyMat, new vec3(0, 0, 0.05)), 101)
-    // 8 pins — 2 per room, inside each quadrant. Pin Y values picked so the angular gap
-    // between the top pin row and the floor top edge equals the gap between the bottom row
-    // and the floor bottom edge (symmetric local Y gives unequal angular gaps under tilt
-    // because the bottom edge is closer to the camera and foreshortens less).
-    const pinPositions: [number, number][] = [
-      [-6.5,  2.1], [-2.5,  2.1], [ 2.5,  2.1], [ 6.5,  2.1],   // top row (rooms TL + TR)
-      [-6.5, -2.9], [-2.5, -2.9], [ 2.5, -2.9], [ 6.5, -2.9],   // bottom row (rooms BL + BR)
-    ]
+    // --- MiniRoom: hidden parent whose children are the per-fixture mini-dot SceneObjects.
+    //     LEAF polls isMiniDotGreen(i) / isMiniDotRed(i) which read each child's .enabled,
+    //     so we must still create and enable/disable them in finish(). Nothing renders.
+    this.miniRoom = global.scene.createSceneObject("MiniRoom")
+    this.miniRoom.setParent(this.reportTable)
+    this.miniRoom.enabled = false
     for (let i = 0; i < FIXTURES.length; i++) {
-      const [px, py] = pinPositions[i]
-      const dotPos = new vec3(px, py, 1.0)
-      const green = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(1.8, 1.8, 1.8))
-      const red = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(1.8, 1.8, 1.8))
-      this.forceOnTop(green, 102)
-      this.forceOnTop(red, 102)
+      const green = this.makeMesh(this.miniRoom, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.navyMat, new vec3(0, 0, 0), new vec3(0.01, 0.01, 0.01))
+      const red   = this.makeMesh(this.miniRoom, `MiniDotRed_${i + 1}`,   this.sphereMesh, this.redMat,  new vec3(0, 0, 0), new vec3(0.01, 0.01, 0.01))
       this.checkpoints[i].miniDotGreen = green
       this.checkpoints[i].miniDotRed = red
       green.enabled = false
@@ -645,6 +740,112 @@ export class MoveInMark extends BaseScriptComponent {
     return { root, interactable, fill: fillVisual, baseColor: resolvedBase, pressedColor: resolvedPressed }
   }
 
+  // ---------- v2 shared visual helpers ----------
+
+  // Reusable "alarm with LED" mark: a navy filled circle rimmed with a white ring stroke
+  // and a small white centre dot. Used in the Report header and (later) the Start screen.
+  private makeAlarmMark(parent: SceneObject, pos: vec3, sizeCm: number = 3.6): SceneObject {
+    const root = global.scene.createSceneObject("AlarmMark")
+    root.setParent(parent)
+    root.getTransform().setLocalPosition(pos)
+    const r = sizeCm / 2
+    const rim = this.addMeshVisual(root, "AlarmRim",
+      this.makeRoundedRectMesh(sizeCm, sizeCm, r), this.whiteMat, new vec3(0, 0, 0))
+    this.forceOnTop(rim, 110)
+    const innerSz = sizeCm - 0.6
+    const inner = this.addMeshVisual(root, "AlarmNavy",
+      this.makeRoundedRectMesh(innerSz, innerSz, innerSz / 2), this.navyMat, new vec3(0, 0, 0.05))
+    this.forceOnTop(inner, 111)
+    const led = this.addMeshVisual(root, "AlarmLED",
+      this.makeRoundedRectMesh(0.8, 0.8, 0.4), this.whiteMat, new vec3(0, 0, 0.1))
+    this.forceOnTop(led, 112)
+    return root
+  }
+
+  // Small navy rounded square with a white check glyph — used for OK results in the grid.
+  private makeOkMark(parent: SceneObject, pos: vec3, sizeCm: number = 2.0): SceneObject {
+    const root = global.scene.createSceneObject("OkMark")
+    root.setParent(parent)
+    root.getTransform().setLocalPosition(pos)
+    const bg = this.addMeshVisual(root, "OkBg",
+      this.makeRoundedRectMesh(sizeCm, sizeCm, 0.5), this.navyMat, new vec3(0, 0, 0))
+    this.forceOnTop(bg, 110)
+    const glyphObj = global.scene.createSceneObject("OkGlyph")
+    glyphObj.setParent(root)
+    glyphObj.getTransform().setLocalPosition(new vec3(0, -0.1, 0.1))
+    this.addTextDirect(glyphObj, "✓", Math.round(sizeCm * 45), this.whiteMat, true)
+    return root
+  }
+
+  // Small red circle with a white "!" glyph — used for issues (both the big issue row and grid cells).
+  private makeIssueMark(parent: SceneObject, pos: vec3, sizeCm: number = 2.4): SceneObject {
+    const root = global.scene.createSceneObject("IssueMark")
+    root.setParent(parent)
+    root.getTransform().setLocalPosition(pos)
+    const r = sizeCm / 2
+    const bg = this.addMeshVisual(root, "IssueBg",
+      this.makeRoundedRectMesh(sizeCm, sizeCm, r), this.redMat, new vec3(0, 0, 0))
+    this.forceOnTop(bg, 110)
+    const glyphObj = global.scene.createSceneObject("IssueGlyph")
+    glyphObj.setParent(root)
+    glyphObj.getTransform().setLocalPosition(new vec3(0, -0.1, 0.1))
+    this.addTextDirect(glyphObj, "!", Math.round(sizeCm * 42), this.whiteMat, true)
+    return root
+  }
+
+  // Thin light-grey (#D9DCE3) horizontal divider used between grid rows.
+  private makeDivider(parent: SceneObject, pos: vec3, widthCm: number): SceneObject {
+    const divider = this.addMeshVisual(parent, "Divider",
+      this.makeRoundedRectMesh(widthCm, 0.15, 0.075), this.greyMat, pos)
+    const v = divider.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (v) v.mainPassOverrides = { baseColor: DIVIDER_COL }
+    this.forceOnTop(divider, 105)
+    return divider
+  }
+
+  // Secondary button: a navy ring outline with a navy text label — no filled background.
+  private makeSecondaryButton(parent: SceneObject, name: string, label: string,
+                              pos: vec3, size: vec3, textSize: number): ButtonHandle {
+    const root = global.scene.createSceneObject(name)
+    root.setParent(parent)
+    root.getTransform().setLocalPosition(pos)
+    root.getTransform().setLocalScale(new vec3(1, 1, 1))
+    const ringThk = 0.5
+    const ringMesh = this.makeRoundedRectRingMesh(size.x, size.y, BTN_RADIUS, ringThk)
+    const ringObj = this.addMeshVisual(root, "SecondaryRing", ringMesh, this.navyMat, new vec3(0, 0, 0))
+    this.forceOnTop(ringObj, 110)
+    const ringVisual = ringObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    const labelObj = global.scene.createSceneObject("Label")
+    labelObj.setParent(root)
+    labelObj.getTransform().setLocalPosition(new vec3(0, 0, 0.5))
+    this.addTextDirect(labelObj, label, textSize, this.navyMat, true)
+    const col = root.createComponent("Physics.ColliderComponent") as ColliderComponent
+    const shape = Shape.createBoxShape()
+    shape.size = new vec3(size.x * 1.1, size.y * 1.1, 4)
+    col.shape = shape
+    const interactable = root.createComponent(Interactable.getTypeName()) as Interactable
+    return {
+      root, interactable, fill: ringVisual,
+      baseColor: NAVY_COL, pressedColor: NAVY_PRESSED,
+    }
+  }
+
+  // Left-align a Text3D at a target x in its parent's local frame, by measuring the text's
+  // bounding box after the next frame and moving the SceneObject so its true left edge
+  // (= local x + bbox.left) lands at leftX. Safe to call after .text has been set.
+  private leftAlignText(t: Text3D, leftX: number): void {
+    const ev = this.createEvent("DelayedCallbackEvent")
+    ev.bind(() => {
+      const bb = t.getBoundingBox()
+      const w = bb.right - bb.left
+      if (w <= 0) return
+      const tr = t.sceneObject.getTransform()
+      const p = tr.getLocalPosition()
+      tr.setLocalPosition(new vec3(leftX - bb.left, p.y, p.z))
+    })
+    ev.reset(0.1)
+  }
+
   private pressButton(btn: ButtonHandle, pressed: boolean): void {
     btn.fill.mainPassOverrides = { baseColor: pressed ? btn.pressedColor : btn.baseColor }
     const s = pressed ? BTN_PRESS_SCALE : 1
@@ -825,78 +1026,105 @@ export class MoveInMark extends BaseScriptComponent {
   private finish(): void {
     this.state = "report"
     let okCount = 0
-    const fails: string[] = []
+    let alarmFailed = false
+    const fails: { idx: number; title: string; reason: string }[] = []
     for (let i = 0; i < this.checkpoints.length; i++) {
       const r = this.results[i]
       const cp = this.checkpoints[i]
       cp.miniDotGreen.enabled = !!(r && r.ok)
       cp.miniDotRed.enabled = !!(r && !r.ok)
       if (r && r.ok) okCount++
-      if (r && !r.ok) fails.push(`${cp.cfg.title}: ${r.reason ?? ""}`)
+      if (r && !r.ok) {
+        fails.push({ idx: i, title: cp.cfg.title, reason: r.reason ?? "" })
+        if (cp.cfg.isAlarm) alarmFailed = true
+      }
     }
+    const failCount = fails.length
+    const okWord = okCount === 1 ? "check" : "checks"
+
+    // --- Header stays constant.
     this.reportText.text = "Move-In Report"
-    const status = `${okCount} of ${FIXTURES.length} OK`
-    this.reportStatus.text = status
-    // Keep the hidden body text in sync for LEAF's substring assertions.
-    this.reportBody.text = fails.length === 0 ? "All 8 checks passed." : fails.join("\n")
-    const visibleLines = fails.length === 0 ? ["All 8 checks passed."] : fails
-    for (let i = 0; i < this.reportItemTexts.length; i++) {
-      const t = this.reportItemTexts[i]
-      if (i < visibleLines.length) {
-        t.text = visibleLines[i]
-        t.sceneObject.enabled = true
+
+    // --- Issue count line.
+    const issueCountText = failCount === 0
+      ? "No issues found"
+      : (failCount === 1 ? "1 issue found" : `${failCount} issues found`)
+    this.reportIssueCount.text = issueCountText
+
+    // --- Issue rows: enable one row per failure, left-aligned text = "Title - Reason".
+    for (let i = 0; i < this.reportIssueRows.length; i++) {
+      const row = this.reportIssueRows[i]
+      if (i < fails.length) {
+        row.text.text = `${fails[i].title} - ${fails[i].reason}`
+        row.row.enabled = true
       } else {
-        t.text = ""
-        t.sceneObject.enabled = false
+        row.text.text = ""
+        row.row.enabled = false
       }
     }
-    // After a frame, measure each line's width. For a failing report, build a centred
-    // "red dot + text" block (dot vertically on line 1; all lines left-align at the text
-    // column). For "All 8 checks passed." keep the simple left-aligned layout.
-    const leftPad = -25 + CARD_PAD   // = -22 for a 50 cm wide card
-    const hasFails = fails.length > 0
-    const measure = this.createEvent("DelayedCallbackEvent")
-    measure.bind(() => {
-      const bboxes: Rect[] = []
-      const widths: number[] = []
-      for (let i = 0; i < visibleLines.length; i++) {
-        const bb = this.reportItemTexts[i].getBoundingBox()
-        bboxes.push(bb)
-        widths.push(bb.right - bb.left)
-      }
-      if (hasFails) {
-        // Fallback per spec: Text3D center-anchored (natural centre) so the PROBLEM LINE
-        // centres reliably on the card. The dot sits a fixed gap to the left of the text.
-        // Block centroid is offset by ~(dotDia + bulletGap)/2 but each line's TEXT is
-        // centred, which is the user-visible behaviour we care about on this card.
-        const dotDia = 1.2
-        const bulletGap = 1.0
-        this.reportBullet.enabled = true
-        const firstW = widths[0] > 0 ? widths[0] : 1
-        const dotX = -(firstW / 2 + bulletGap + dotDia / 2)
-        this.reportBullet.getTransform().setLocalPosition(
-          new vec3(dotX, REPORT_FIRST_LINE_Y, 1.5))
-        for (let i = 0; i < visibleLines.length; i++) {
-          if (widths[i] <= 0) continue
-          const t = this.reportItemTexts[i]
-          const tr = t.sceneObject.getTransform()
-          const p = tr.getLocalPosition()
-          // Centre text geometrically: Text3D anchor = text geometric centre (bbox mid).
-          tr.setLocalPosition(new vec3(-(bboxes[i].left + widths[i] / 2), p.y, p.z))
-        }
-      } else {
-        this.reportBullet.enabled = false
-        for (let i = 0; i < visibleLines.length; i++) {
-          if (widths[i] <= 0) continue
-          const t = this.reportItemTexts[i]
-          const tr = t.sceneObject.getTransform()
-          const p = tr.getLocalPosition()
-          tr.setLocalPosition(new vec3(leftPad - bboxes[i].left, p.y, p.z))
-        }
-      }
-    })
-    measure.reset(0.1)
+
+    // --- Status row: "N of 8 checks marked OK" (navy regular). Hide the navy check if ALL
+    //     checks failed (unlikely but possible).
+    this.reportStatus.text = `${okCount} of ${FIXTURES.length} ${okWord} marked OK`
+    this.reportStatusCheck.enabled = okCount > 0
+
+    // --- Results grid: 8 cells, one per fixture. Navy OK square (with check) or red issue
+    //     mark (with "!") + fixture title. Text turns red on issue, stays navy on OK.
+    for (let i = 0; i < this.reportGridCells.length && i < this.checkpoints.length; i++) {
+      const cell = this.reportGridCells[i]
+      const r = this.results[i]
+      const isIssue = !!(r && !r.ok)
+      cell.okMark.enabled = !isIssue
+      cell.issueMark.enabled = isIssue
+      cell.text.text = this.checkpoints[i].cfg.title
+      cell.text.clearMaterials()
+      cell.text.addMaterial(isIssue ? this.redMat : this.navyMat)
+    }
+
+    // --- Toronto note: compact, only when an alarm failed.
+    if (alarmFailed) {
+      this.reportToronto.text = TORONTO_LINE
+      this.reportToronto.sceneObject.enabled = true
+    } else {
+      this.reportToronto.text = ""
+      this.reportToronto.sceneObject.enabled = false
+    }
+
+    // --- Hidden LEAF-only strings (used by getReportSummary.text substring assertions).
+    this.reportBody.text = fails.length === 0
+      ? "All 8 checks passed."
+      : fails.map(f => `${f.title}: ${f.reason}`).join("\n")
+    for (let i = 0; i < this.reportItemTexts.length; i++) {
+      this.reportItemTexts[i].text = i < fails.length
+        ? `${fails[i].title}: ${fails[i].reason}`
+        : ""
+    }
+    this.reportBullet.enabled = false
+
+    // Left-align variable-width Text3Ds now that content is set. The header "Move-In Report",
+    // issue count, issue rows, status, grid cell texts, and Toronto note all have their actual
+    // widths measured on the next frame and are anchored to their intended left X.
+    const halfW = CARD_W / 2
+    const leftX = -halfW + CARD_PAD
+    const innerW = CARD_W - 2 * CARD_PAD
+    const colW = innerW / 2
+    const markSize = 3.6
+    const issueMarkSz = 2.4
+    const gridMarkSz = 2.0
+    this.leftAlignText(this.reportText, leftX + markSize + SPACE_SM)
+    this.leftAlignText(this.reportIssueCount, leftX)
+    for (const row of this.reportIssueRows) {
+      if (row.row.enabled) this.leftAlignText(row.text, leftX + issueMarkSz + SPACE_SM)
+    }
+    this.leftAlignText(this.reportStatus, leftX + 2.2 + SPACE_SM)
+    for (const cell of this.reportGridCells) {
+      this.leftAlignText(cell.text, -colW / 2 + SPACE_SM + gridMarkSz + SPACE_SM)
+    }
+    // Toronto uses layoutRect centred at x=0; measurement left-align would push it off-screen,
+    // so it stays with its natural horizontal centring inside the layoutRect.
+
     this.reportTable.enabled = true
+    this.miniRoom.enabled = false
     this.floorChevron.enabled = false
   }
 

@@ -26,7 +26,8 @@ export class C5_ReportAndStartOver extends Scenario {
     const summary = mim.getReportSummary()
     expect(summary.okCount).toBe(7)
     expect(summary.failCount).toBe(1)
-    expect(summary.text.includes("7 of 8 OK")).toBe(true)
+    // v2: visible status reads "7 of 8 checks marked OK"; LEAF only needs the "7 of 8" prefix.
+    expect(summary.text.includes("7 of 8")).toBe(true)
     expect(summary.text.includes("CO alarm")).toBe(true)
     expect(summary.text.includes("No sound")).toBe(true)
     let g = 0, r = 0
