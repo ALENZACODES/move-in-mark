@@ -67,6 +67,10 @@ const SPACE_LG      = 3.2   // cm (32 px)
 const TEXT_X_OFFSET = CARD_PAD + SPACE_MD   // 5.6 cm
 // v4: smooth corners everywhere — makeRoundedRectMesh / ring / topRounded default to 24 segs.
 const CORNER_SEGMENTS = 24
+// final pass: secondary outline buttons (Help & source, Start over) use a higher corner
+// segment count so the thin 0.3 cm ring has no visible facets at the zoomed capture level.
+// Kept separate from CORNER_SEGMENTS so Screens 1-3 (locked) don't change.
+const SECONDARY_SEGMENTS = 32
 const ROW_GAP       = SPACE_SM  // legacy alias used by screens 2..4
 // Top problem-line centre Y inside the (OLD) Report panel. Not used in v2 layout but kept
 // so the legacy reportItemTexts pool can still receive a sane default local position.
@@ -433,17 +437,21 @@ export class MoveInMark extends BaseScriptComponent {
 
     this.reportCard = global.scene.createSceneObject("ReportPanel")
     this.reportCard.setParent(this.reportTable)
-    // Card centred at local y=0; world top at +halfH, bottom at -halfH. The report sits in
-    // its own anchor (not shared with Screens 3/4) because its content is much taller.
-    const CARD_H_V2 = 64
+    // final pass: card grows 1.6 cm DOWNWARD only. We keep the original "content top" world Y
+    // (OLD_HALF_H = 32) so every chained content position (band/header/issue/status/panel/
+    // footer/Start over) stays in the same world Y as the v4-fix layout — the band stays put
+    // and Start over stays put — but the white card mesh and its bottom extend by 1.6 cm.
+    const OLD_HALF_H = 32
+    const CARD_H_V2 = 65.6   // was 64; +1.6 cm of white space under Start over
     const halfW = CARD_W / 2
-    const halfH = CARD_H_V2 / 2
+    const halfH = CARD_H_V2 / 2   // 32.8
     const leftX  = -halfW + CARD_PAD + SPACE_MD   // TEXT_X — every text left edge lands here
     const innerW = CARD_W - 2 * CARD_PAD
     const innerLeftX  = -halfW + CARD_PAD   // left edge of filled containers (panels, outlines)
-    // Shift the card's world Y down a bit so the top stays below the FOV-top limit and the
-    // bottom stays above the FOV-bottom clip (roughly row 60 to row 840 in the capture).
-    this.reportCard.getTransform().setLocalPosition(new vec3(0, 0, -110))
+    // Shift card centre DOWN so content anchored at (card_centre_y + (halfH - X)) keeps
+    // the same world Y it had when halfH was OLD_HALF_H and card_centre_y was 0.
+    // world_y(content) = (OLD_HALF_H - halfH) + (halfH - X) = OLD_HALF_H - X — unchanged.
+    this.reportCard.getTransform().setLocalPosition(new vec3(0, OLD_HALF_H - halfH, -110))
     this.reportCard.getTransform().setLocalRotation(quat.quatIdentity())
     this.addMeshVisual(this.reportCard, "PanelBg",
       this.makeRoundedRectMesh(CARD_W, CARD_H_V2, CARD_RADIUS),
@@ -520,7 +528,10 @@ export class MoveInMark extends BaseScriptComponent {
     const cellMarkSz = 2.0
     const colW = innerW / 2
     const panelLeftLocal = -innerW / 2
-    const colCentreX_abs = [panelLeftLocal + colW / 2, panelLeftLocal + colW + colW / 2]
+    // final pass: nudge the right column LEFT by 0.7 cm so the longest label ("Walls and
+    // floors") has ≈ 22-24 px of clearance to the navy panel's right edge at capture scale.
+    const RIGHT_COL_SHIFT = -0.7
+    const colCentreX_abs = [panelLeftLocal + colW / 2, panelLeftLocal + colW + colW / 2 + RIGHT_COL_SHIFT]
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 2; c++) {
         const i = r * 2 + c
@@ -1085,7 +1096,8 @@ export class MoveInMark extends BaseScriptComponent {
     root.getTransform().setLocalPosition(pos)
     root.getTransform().setLocalScale(new vec3(1, 1, 1))
     const ringThk = 0.3   // v4: thinner outline to match the spec
-    const ringMesh = this.makeRoundedRectRingMesh(size.x, size.y, BTN_RADIUS, ringThk)
+    // final pass: 32 segments per corner so the ring has no visible angular transition.
+    const ringMesh = this.makeRoundedRectRingMesh(size.x, size.y, BTN_RADIUS, ringThk, SECONDARY_SEGMENTS)
     const ringObj = this.addMeshVisual(root, "SecondaryRing", ringMesh, this.navyMat, new vec3(0, 0, 0))
     this.forceOnTop(ringObj, 110)
     const ringVisual = ringObj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
