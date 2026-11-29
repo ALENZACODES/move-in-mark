@@ -30,6 +30,24 @@ const FIXTURES: FixtureConfig[] = [
 
 const TORONTO_LINE = "Toronto: landlords must keep smoke and\nCO alarms working. Tell your landlord,\nor call 311. Source: toronto.ca"
 
+// Three-level type scale: Title / Body / Button label. Toronto uses a smaller
+// Note caption because 3 lines of body-size legal text would push the card out
+// of a comfortable view.
+const TITLE_SIZE  = 180
+const BODY_SIZE   = 100
+const BUTTON_SIZE = 130
+const NOTE_SIZE   = 55
+
+// Consistent card inner padding (cm) on every edge.
+const CARD_PAD = 3
+
+// Brand colours (navy #011F5B, red #990000) as vec4 for mainPassOverrides.
+const NAVY_COL        = new vec4(0.004, 0.122, 0.357, 1)
+const RED_COL         = new vec4(0.6,   0,     0,     1)
+const NAVY_PRESSED    = new vec4(0.002, 0.070, 0.210, 1)
+const RED_PRESSED     = new vec4(0.36,  0,     0,     1)
+const BTN_PRESS_SCALE = 0.93
+
 type FlowState = "idle" | "awaiting_tap" | "awaiting_works_problem" | "awaiting_reason" | "advancing" | "report"
 
 interface Checkpoint {
@@ -49,6 +67,9 @@ interface Checkpoint {
 interface ButtonHandle {
   root: SceneObject
   interactable: Interactable
+  fill: RenderMeshVisual
+  baseColor: vec4
+  pressedColor: vec4
 }
 
 @component
@@ -92,6 +113,7 @@ export class MoveInMark extends BaseScriptComponent {
   private floorChevron!: SceneObject
   private reportTable!: SceneObject
   private reportText!: Text3D
+  private reportBody!: Text3D
   private startOverButton!: ButtonHandle
 
   onAwake(): void {
@@ -112,30 +134,38 @@ export class MoveInMark extends BaseScriptComponent {
       this.checkpoints.push(this.makeCheckpoint(root, FIXTURES[i], i))
     }
 
-    // Start card (~40 × 25 cm) — 1 m in front, a little below eye line
+    // Start card (40 × 25 cm) — 1 m in front, a little below eye line.
+    // Uses the three-level scale: TITLE_SIZE / BODY_SIZE / BUTTON_SIZE. 3 cm inner padding.
     this.startCard = this.makeCard(root, "StartCard", new vec3(0, -10, -100), 40, 25, [
-      { text: "Move-In Mark", size: 200, y: 7,  color: this.navyMat },
-      { text: "8 checks",     size: 110, y: -1, color: this.navyMat },
+      { text: "Move-In Mark", size: TITLE_SIZE, y: 6.5,  color: this.navyMat },
+      { text: "8 checks",     size: BODY_SIZE,  y: -0.5, color: this.navyMat },
     ])
-    this.startButton = this.makeButton(this.startCard, "StartButton", "Start", new vec3(0, -9, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, 150)
+    // Button sits CARD_PAD above the bottom edge; top of button is CARD_PAD + rim.
+    this.startButton = this.makeButton(this.startCard, "StartButton", "Start",
+      new vec3(0, -8.5, 1.0), new vec3(22, 6, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
 
-    // Works / Problem card (~30 × 15 cm) — created hidden, repositioned when shown
-    this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 32, 16, [])
-    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 5, 1.0), 110, this.navyMat)
-    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works", new vec3(-7.5, -3, 1.0), new vec3(13, 6, 1), this.navyMat, this.whiteMat, 140)
-    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem", new vec3(7.5, -3, 1.0), new vec3(13, 6, 1), this.redMat, this.whiteMat, 125)
+    // Works / Problem card (32 × 18 cm) — created hidden, repositioned when shown.
+    // Title at top with CARD_PAD, two side-by-side buttons centered horizontally.
+    this.worksProblemCard = this.makeCard(root, "WorksProblemCard", new vec3(0, 130, -80), 32, 18, [])
+    this.worksProblemLabel = this.addText(this.worksProblemCard, "WPLabel", "", new vec3(0, 5.5, 1.0), TITLE_SIZE, this.navyMat)
+    this.worksButton = this.makeButton(this.worksProblemCard, "WorksButton", "Works",
+      new vec3(-7, -3, 1.0), new vec3(12.5, 5.5, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
+    this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
+      new vec3(7, -3, 1.0), new vec3(12.5, 5.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
 
-    // Reasons card (~32 × 26 cm) — header, 3 buttons, Toronto line all fit
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 32, 26, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 10.5, 1.0), 110, this.navyMat)
+    // Reasons card (32 × 30 cm) — title, 3 red buttons stacked, Toronto note.
+    // Height is driven by the three-level scale: Title + 3 buttons + 3-line note + padding.
+    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 32, 30, [])
+    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 11.5, 1.0), TITLE_SIZE, this.navyMat)
     for (let i = 0; i < 3; i++) {
-      const y = 4.5 - i * 4.5
-      const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "", new vec3(0, y, 1.0), new vec3(28, 4, 1), this.redMat, this.whiteMat, 85)
+      const y = 5 - i * 5
+      const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
+        new vec3(0, y, 1.0), new vec3(28, 4.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
       this.reasonButtons.push(btn)
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -10, 1.0), 55, this.navyMat)
+    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -12, 1.0), NOTE_SIZE, this.navyMat)
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -147,39 +177,42 @@ export class MoveInMark extends BaseScriptComponent {
     this.floorChevron.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
     this.floorChevron.getTransform().setLocalScale(new vec3(0.15, 0.15, 0.15))
 
-    // Report table + panel (~45 × 30 cm panel)
+    // Report table + panel, positioned so panel AND mini-room are both in a comfortable view.
     this.reportTable = global.scene.createSceneObject("ReportTable")
     this.reportTable.setParent(root)
-    this.reportTable.getTransform().setLocalPosition(new vec3(0, -35, -100))
+    this.reportTable.getTransform().setLocalPosition(new vec3(0, -28, -105))
 
-    const base = this.makeMesh(this.reportTable, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -22, 0), new vec3(40, 44, 30))
-    const top = this.makeMesh(this.reportTable, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(50, 1.5, 35))
+    this.makeMesh(this.reportTable, "TableBase", this.boxMesh, this.greyMat, new vec3(0, -20, 0), new vec3(32, 40, 26))
+    this.makeMesh(this.reportTable, "TableTop", this.boxMesh, this.whiteMat, new vec3(0, 1, 0), new vec3(44, 1.5, 32))
 
-    // Mini room floor (laid flat on table top)
-    const miniFloor = this.makeMesh(this.reportTable, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 2.2, -2), new vec3(0.3, 1, 0.3))
+    // Mini room floor on tabletop
+    const miniFloor = this.makeMesh(this.reportTable, "MiniFloor", this.planeMesh, this.whiteMat, new vec3(0, 2.2, 4), new vec3(0.28, 1, 0.28))
     miniFloor.getTransform().setLocalRotation(quat.fromEulerAngles(-Math.PI / 2, 0, 0))
 
-    // Mini dots, 8 around table center at same angles as fixtures but on tabletop
+    // Mini dots, bigger and clearly readable, 8 around tabletop center (shifted forward so the panel doesn't occlude them).
     for (let i = 0; i < FIXTURES.length; i++) {
       const cfg = FIXTURES[i]
       const rad = cfg.azimuthDeg * Math.PI / 180
       const dx = Math.sin(rad) * 9
       const dz = -Math.cos(rad) * 9
-      const dotPos = new vec3(dx, 3.5, -2 + dz)
-      this.checkpoints[i].miniDotGreen = this.makeMesh(this.reportTable, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2, 2, 2))
-      this.checkpoints[i].miniDotRed = this.makeMesh(this.reportTable, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2, 2, 2))
+      const dotPos = new vec3(dx, 4, 4 + dz)
+      this.checkpoints[i].miniDotGreen = this.makeMesh(this.reportTable, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(3, 3, 3))
+      this.checkpoints[i].miniDotRed = this.makeMesh(this.reportTable, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(3, 3, 3))
       this.checkpoints[i].miniDotGreen.enabled = false
       this.checkpoints[i].miniDotRed.enabled = false
     }
 
-    // Report panel wrapper (unit scale) so Text3D / buttons don't inherit the panel's visual scale.
+    // Report panel wrapper (unit scale) at back of tabletop, tilted toward viewer.
     const panel = global.scene.createSceneObject("ReportPanel")
     panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 18, -14))
-    panel.getTransform().setLocalRotation(quat.fromEulerAngles(-0.22, 0, 0))
-    this.makeMesh(panel, "PanelBg", this.boxMesh, this.whiteMat, new vec3(0, 0, 0), new vec3(46, 32, 1))
-    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 8, 1.0), 110, this.navyMat)
-    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over", new vec3(0, -12, 1.0), new vec3(22, 5, 1), this.navyMat, this.whiteMat, 120)
+    panel.getTransform().setLocalPosition(new vec3(0, 16, -11))
+    panel.getTransform().setLocalRotation(quat.fromEulerAngles(-0.24, 0, 0))
+    this.makeMesh(panel, "PanelBg", this.boxMesh, this.whiteMat, new vec3(0, 0, 0), new vec3(44, 28, 1))
+    // Report content: TITLE at top, BODY status + items list below, BUTTON at bottom.
+    this.reportText = this.addText(panel, "ReportText", "Move-In Report", new vec3(0, 9, 1.0), TITLE_SIZE, this.navyMat)
+    this.reportBody = this.addText(panel, "ReportBody", "", new vec3(0, 0, 1.0), BODY_SIZE, this.navyMat)
+    this.startOverButton = this.makeButton(panel, "StartOverButton", "Start over",
+      new vec3(0, -11, 1.0), new vec3(22, 5, 1), this.navyMat, this.whiteMat, BUTTON_SIZE, NAVY_COL, NAVY_PRESSED)
   }
 
   private makeCheckpoint(parent: SceneObject, cfg: FixtureConfig, idx: number): Checkpoint {
@@ -220,11 +253,13 @@ export class MoveInMark extends BaseScriptComponent {
     const glowRing = this.makeMesh(root, "GlowRing", this.torusMesh, this.navyMat, new vec3(0, 0, 0), new vec3(ringPlanar, maxDim * 0.3, ringPlanar))
     glowRing.enabled = false
 
-    // Label — Text3D floating above the fixture
+    // Label — Text3D floating above the fixture. Counter-rotated 180° around Y because the
+    // fixture root is rotated 180° to face the user; without this the text would read mirrored.
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
-    label.getTransform().setLocalPosition(new vec3(0, Math.max(10, cfg.size.y * 0.7 + 10), 1))
-    const labelText = this.addTextDirect(label, "", 28, this.whiteMat)
+    label.getTransform().setLocalPosition(new vec3(0, Math.max(14, cfg.size.y * 0.7 + 14), 1))
+    label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
+    const labelText = this.addTextDirect(label, "", BODY_SIZE, this.whiteMat)
     label.enabled = false
 
     // Pins — small discs in front of the fixture
@@ -294,14 +329,25 @@ export class MoveInMark extends BaseScriptComponent {
     return t
   }
 
-  private makeButton(parent: SceneObject, name: string, label: string, pos: vec3, size: vec3, bgMat: Material, textMat: Material, textSize: number): ButtonHandle {
+  private makeButton(
+    parent: SceneObject, name: string, label: string, pos: vec3, size: vec3,
+    bgMat: Material, textMat: Material, textSize: number,
+    baseColor?: vec4, pressedColor?: vec4
+  ): ButtonHandle {
     const root = global.scene.createSceneObject(name)
     root.setParent(parent)
     root.getTransform().setLocalPosition(pos)
     root.getTransform().setLocalScale(new vec3(1, 1, 1))
 
-    // Background box sized via mesh scale
-    const bg = this.makeMesh(root, "Bg", this.boxMesh, bgMat, new vec3(0, 0, 0), size)
+    // Thin white outline rim BEHIND the fill — makes the fill colour read as solid
+    // against the simulated environment on the additive Specs display.
+    const rimPad = 0.8
+    this.makeMesh(root, "Rim", this.boxMesh, this.whiteMat,
+      new vec3(0, 0, -0.1), new vec3(size.x + rimPad * 2, size.y + rimPad * 2, size.z * 0.6))
+
+    // Coloured fill, centred.
+    const fill = this.makeMesh(root, "Fill", this.boxMesh, bgMat, new vec3(0, 0, 0.1), size)
+    const fillVisual = fill.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
 
     // Label text child
     const labelObj = global.scene.createSceneObject("Label")
@@ -312,12 +358,20 @@ export class MoveInMark extends BaseScriptComponent {
     // Collider + Interactable on root
     const col = root.createComponent("Physics.ColliderComponent") as ColliderComponent
     const shape = Shape.createBoxShape()
-    shape.size = new vec3(size.x * 1.1, size.y * 1.1, Math.max(size.z, 2) * 2)
+    shape.size = new vec3(size.x * 1.15, size.y * 1.15, Math.max(size.z, 2) * 2)
     col.shape = shape
 
     const interactable = root.createComponent(Interactable.getTypeName()) as Interactable
 
-    return { root, interactable }
+    const resolvedBase = baseColor ?? new vec4(1, 1, 1, 1)
+    const resolvedPressed = pressedColor ?? resolvedBase
+    return { root, interactable, fill: fillVisual, baseColor: resolvedBase, pressedColor: resolvedPressed }
+  }
+
+  private pressButton(btn: ButtonHandle, pressed: boolean): void {
+    btn.fill.mainPassOverrides = { baseColor: pressed ? btn.pressedColor : btn.baseColor }
+    const s = pressed ? BTN_PRESS_SCALE : 1
+    btn.root.getTransform().setLocalScale(new vec3(s, s, s))
   }
 
   private findDescendant(root: SceneObject, name: string): SceneObject | null {
@@ -360,18 +414,25 @@ export class MoveInMark extends BaseScriptComponent {
   }
 
   private wireButtons(): void {
-    this.startButton.interactable.onTriggerEnd.add(() => this.onStartPressed())
-    this.worksButton.interactable.onTriggerEnd.add(() => this.onWorksPressed())
-    this.problemButton.interactable.onTriggerEnd.add(() => this.onProblemPressed())
+    this.bindButton(this.startButton, () => this.onStartPressed())
+    this.bindButton(this.worksButton, () => this.onWorksPressed())
+    this.bindButton(this.problemButton, () => this.onProblemPressed())
     for (let i = 0; i < this.reasonButtons.length; i++) {
       const idx = i
-      this.reasonButtons[i].interactable.onTriggerEnd.add(() => this.onReasonPressed(idx))
+      this.bindButton(this.reasonButtons[i], () => this.onReasonPressed(idx))
     }
-    this.startOverButton.interactable.onTriggerEnd.add(() => this.onStartOverPressed())
+    this.bindButton(this.startOverButton, () => this.onStartOverPressed())
     for (let i = 0; i < this.checkpoints.length; i++) {
       const idx = i
       this.checkpoints[i].interactable.onTriggerEnd.add(() => this.onFixturePressed(idx))
     }
+  }
+
+  private bindButton(btn: ButtonHandle, onPress: () => void): void {
+    btn.interactable.onTriggerStart.add(() => this.pressButton(btn, true))
+    btn.interactable.onTriggerEnd.add(() => { this.pressButton(btn, false); onPress() })
+    btn.interactable.onTriggerCanceled.add(() => this.pressButton(btn, false))
+    btn.interactable.onTriggerEndOutside.add(() => this.pressButton(btn, false))
   }
 
   private onStartPressed(): void {
@@ -495,9 +556,10 @@ export class MoveInMark extends BaseScriptComponent {
       if (r && r.ok) okCount++
       if (r && !r.ok) fails.push(`${cp.cfg.title}: ${r.reason ?? ""}`)
     }
-    const header = `Move-In Report\n${okCount} of ${FIXTURES.length} OK`
-    const body = fails.length === 0 ? "\nAll 8 checks passed." : "\n" + fails.join("\n")
-    this.reportText.text = header + body
+    this.reportText.text = "Move-In Report"
+    const status = `${okCount} of ${FIXTURES.length} OK`
+    const body = fails.length === 0 ? `${status}\n\nAll 8 checks passed.` : `${status}\n\n${fails.join("\n")}`
+    this.reportBody.text = body
     this.reportTable.enabled = true
     this.floorChevron.enabled = false
   }
@@ -527,7 +589,9 @@ export class MoveInMark extends BaseScriptComponent {
   public getReportSummary(): { okCount: number; failCount: number; text: string } {
     let ok = 0, fail = 0
     for (const r of this.results) { if (r && r.ok) ok++; else if (r && !r.ok) fail++ }
-    return { okCount: ok, failCount: fail, text: this.reportText ? this.reportText.text : "" }
+    const header = this.reportText ? this.reportText.text : ""
+    const body = this.reportBody ? this.reportBody.text : ""
+    return { okCount: ok, failCount: fail, text: `${header}\n${body}` }
   }
   public getWorksProblemWorldY(): number { return this.worksProblemCard.getTransform().getWorldPosition().y }
   public getWorksProblemDistanceTo(i: number): number {
