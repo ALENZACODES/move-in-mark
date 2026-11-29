@@ -41,6 +41,12 @@ In the real version the eight fixtures would be the ones in your apartment. In t
 4. Use Interactive Preview. Clicking acts as a pinch. Move with W, A, S and D, go down and up with Q and E, and right drag to look around.
 5. Leave the **Capture Mode** input on the `MoveInMark` script empty for normal use. The other values (`firstGlow`, `worksCard`, `reasons`, `report`, `demo`) jump to a fixed state for screenshots or play the demo used in the video.
 
+## How it was built
+
+The Lens was planned with the Devpost Learn skill pack, which produced a design brief with five testable done criteria. It was then built in Lens Studio 5.25 through the CLAD plugin and the Lens Studio MCP, on the Spectacles Base Template with the Spectacles Interaction Kit.
+
+CLAD is Snap's coding assistant for Lens Studio. The Lens Studio MCP is the link that lets that assistant work on the open project: it can read and change the scene and scripts, run the preview, and run the LEAF tests. This repository keeps the CLAD setup files (AGENTS.md and CLAUDE.md) and Lens Studio's built-in preview package, so a reviewer can see how the project is set up.
+
 ## Tests
 
 The project uses LEAF, the Lens Studio test framework that ships with the project plugins. Five scenarios cover the five done criteria in the [design brief](devpost/design-brief.md), and all five pass in the preview.

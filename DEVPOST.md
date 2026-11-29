@@ -20,7 +20,7 @@ Move-In Mark guides you through eight checks: smoke alarm, CO alarm, entry door 
 
 ## How I built it
 
-I planned the Lens with the Devpost Learn skill pack, which turned the idea into a design brief with five testable done criteria. The Lens was then built in Lens Studio 5.25 through the CLAD plugin and the Lens Studio MCP, for the Spectacles Base Template with the Spectacles Interaction Kit.
+I planned the Lens with the Devpost Learn skill pack, which turned the idea into a design brief with five testable done criteria. The Lens was then built in Lens Studio 5.25 through the CLAD plugin and the Lens Studio MCP, for the Spectacles Base Template with the Spectacles Interaction Kit. CLAD is Snap's coding assistant for Lens Studio. The Lens Studio MCP is the link that lets it work on the open project, including the scene, the scripts, the preview and the LEAF tests. AGENTS.md and CLAUDE.md stay in the repo so a reviewer can see how that setup is wired.
 
 * One TypeScript component, `MoveInMark.ts`, builds every fixture, card, button and the report from primitives and generated rounded meshes. There are no imported 3D models or images.
 * All interaction goes through the Spectacles Interaction Kit, so it works with a mouse in the preview and with hands on the glasses.
