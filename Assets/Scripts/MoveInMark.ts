@@ -151,10 +151,18 @@ export class MoveInMark extends BaseScriptComponent {
     this.problemButton = this.makeButton(this.worksProblemCard, "ProblemButton", "Problem",
       new vec3(8.5, -2.6, 1.0), new vec3(15, 6, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
 
-    // -------- Reasons card (34 × 38 cm) — Title, 3 reason buttons, Toronto note at BODY_SIZE.
-    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, 38, [])
-    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "", new vec3(0, 13.95, 1.0), TITLE_SIZE, this.navyMat)
-    const reasonYs = [8.15, 2.15, -3.85]
+    // -------- Reasons card (34 × 42 cm) — Title, 3 reason buttons, Toronto note at BODY_SIZE.
+    // Layout (top-down): CARD_PAD, Title(em 4.1), ROW_GAP, Btn1(4.5), ROW_GAP, Btn2, ROW_GAP,
+    //                    Btn3, ROW_GAP, Toronto(wrapped, 4 lines × em 2.28 = 9.12 cm), CARD_PAD.
+    // Button centres are 6 cm apart (4.5 + 1.5 ROW_GAP) → equal visual gaps.
+    const reasonsH = 42
+    this.reasonsCard = this.makeCard(root, "ReasonsCard", new vec3(0, 130, -80), 34, reasonsH, [])
+    this.reasonsHeader = this.addText(this.reasonsCard, "ReasonsHeader", "",
+      new vec3(0, reasonsH / 2 - CARD_PAD - 2.05, 1.0), TITLE_SIZE, this.navyMat)
+    // Button 1 top = card_top − CARD_PAD − title_h − ROW_GAP. Button 1 centre = top − 2.25.
+    const btn1Y = (reasonsH / 2) - CARD_PAD - 4.1 - ROW_GAP - 2.25  // = 10.1
+    const btnGap = 4.5 + ROW_GAP   // 6 cm centre-to-centre
+    const reasonYs = [btn1Y, btn1Y - btnGap, btn1Y - 2 * btnGap]
     for (let i = 0; i < 3; i++) {
       const btn = this.makeButton(this.reasonsCard, `Reason${i + 1}Button`, "",
         new vec3(0, reasonYs[i], 1.0), new vec3(28, 4.5, 1), this.redMat, this.whiteMat, BUTTON_SIZE, RED_COL, RED_PRESSED)
@@ -162,10 +170,17 @@ export class MoveInMark extends BaseScriptComponent {
       const t = this.findDescendant(btn.root, "Label") as SceneObject
       this.reasonTexts.push(t.getComponent("Component.Text3D") as Text3D)
     }
-    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "", new vec3(0, -11.02, 1.0), BODY_SIZE, this.navyMat)
-    // Wrap the Toronto line to the card's inner width (34 cm card - 2×3 cm pad = 28 cm).
+    // Toronto note: anchor placed so the top of the 4-line text sits ROW_GAP below Btn3's bottom.
+    const btn3Bottom = reasonYs[2] - 2.25
+    const torontoLines = 4
+    const torontoLineH = BODY_SIZE / 43.886    // em in cm for size 100 → 2.28
+    const torontoBlockH = torontoLines * torontoLineH
+    const torontoTopY = btn3Bottom - ROW_GAP    // top of the text block
+    const torontoAnchorY = torontoTopY - torontoBlockH / 2
+    this.torontoText = this.addText(this.reasonsCard, "TorontoLine", "",
+      new vec3(0, torontoAnchorY, 1.0), BODY_SIZE, this.navyMat)
     this.torontoText.horizontalOverflow = HorizontalOverflow.Wrap
-    this.torontoText.layoutRect = Rect.create(-14, 14, -3, 3)
+    this.torontoText.layoutRect = Rect.create(-14, 14, -torontoBlockH / 2, torontoBlockH / 2)
 
     // Floor chevron
     this.floorChevron = global.scene.createSceneObject("FloorChevron")
@@ -203,26 +218,42 @@ export class MoveInMark extends BaseScriptComponent {
     // --- Mini-room floor plan: 32 × 22 cm rounded white rect with navy outline, tilted ~35°.
     //     Pins placed on a 4 × 2 grid: X ∈ {-9.6, -3.2, +3.2, +9.6}, Y ∈ {+3.67, -3.67}.
     //     Fixture index → grid slot: 0,1,2,3 top row (L→R); 4,5,6,7 bottom row (L→R).
-    //     Pin spacing: 6.4 cm (X) / 7.34 cm (Y), both ≥ 3 cm. Edge margin ≥ 6.4 cm.
+    //     Every mesh gets renderOrder 100 and depthTest off so Sunlit Room furniture cannot
+    //     occlude the model from behind — the floor plan always draws on top of the environment.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -28, -100))
+    mini.getTransform().setLocalPosition(new vec3(0, -26, -100))
     mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.611, 0, 0))   // -35°
     const miniOutline = this.makeRoundedRectMesh(34, 24, 2.5)
-    this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
+    const outlineObj = this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
+    this.forceOnTop(outlineObj, 100)
     const miniFloorMesh = this.makeRoundedRectMesh(32, 22, 2.0)
-    this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
+    const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
+    this.forceOnTop(floorObj, 101)
     const gridX = [-9.6, -3.2, 3.2, 9.6]
     const gridY = [3.67, -3.67]
     for (let i = 0; i < FIXTURES.length; i++) {
       const col = i % 4
       const row = i < 4 ? 0 : 1
       const dotPos = new vec3(gridX[col], gridY[row], 1.0)
-      this.checkpoints[i].miniDotGreen = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2.0, 2.0, 2.0))
-      this.checkpoints[i].miniDotRed = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2.0, 2.0, 2.0))
-      this.checkpoints[i].miniDotGreen.enabled = false
-      this.checkpoints[i].miniDotRed.enabled = false
+      const green = this.makeMesh(mini, `MiniDotGreen_${i + 1}`, this.sphereMesh, this.greenMat, dotPos, new vec3(2.0, 2.0, 2.0))
+      const red = this.makeMesh(mini, `MiniDotRed_${i + 1}`, this.sphereMesh, this.redMat, dotPos, new vec3(2.0, 2.0, 2.0))
+      this.forceOnTop(green, 102)
+      this.forceOnTop(red, 102)
+      this.checkpoints[i].miniDotGreen = green
+      this.checkpoints[i].miniDotRed = red
+      green.enabled = false
+      red.enabled = false
     }
+  }
+
+  // Makes a mesh draw after everything else and skip the depth test, so Sunlit Room furniture
+  // behind it cannot clip or occlude it.
+  private forceOnTop(obj: SceneObject, order: number): void {
+    const v = obj.getComponent("Component.RenderMeshVisual") as RenderMeshVisual
+    if (!v) return
+    v.renderOrder = order
+    v.mainPassOverrides = { depthTest: false, depthWrite: false }
   }
 
   private makeCheckpoint(parent: SceneObject, cfg: FixtureConfig, idx: number): Checkpoint {
@@ -276,20 +307,24 @@ export class MoveInMark extends BaseScriptComponent {
     this.addMeshVisual(glowRing, "GlowInner", centerDisc, this.whiteMat, new vec3(0, 0, 0.2))
     glowRing.enabled = false
 
-    // Label — rounded white card with navy text at BODY_SIZE, 3 cm inner padding.
-    // Positioned at least 4 cm above the halo's top edge. Counter-rotated 180° Y for readability.
-    const labelCardH = 9    // 3 cm pad top + ~3 cm text + 3 cm pad bottom
-    const labelY = haloRingR + 4 + labelCardH / 2   // 10 + 4 + 4.5 = 18.5 cm above fixture centre
+    // Label — rounded white card with navy text. The label floats 1.4 m from the user (farther
+    // than the cards which sit ~1 m away), so the font + card dimensions are scaled up by the
+    // 1.4× distance ratio to match the perceived size of "8 checks" on the start card.
+    const labelDistanceRatio = 1.4
+    const labelFontSize = Math.round(BODY_SIZE * labelDistanceRatio)   // ≈140
+    const labelCardH = 11                      // 3 cm pad top + ~em + 3 cm pad bottom at size 140
+    const labelCardW = 62                      // fits 34-char prompt at size 140 with 3 cm padding
+    const labelY = haloRingR + 4 + labelCardH / 2
     const label = global.scene.createSceneObject("FixtureLabel")
     label.setParent(root)
     label.getTransform().setLocalPosition(new vec3(0, labelY, 3))
     label.getTransform().setLocalRotation(quat.fromEulerAngles(0, Math.PI, 0))
-    const labelBgMesh = this.makeRoundedRectMesh(50, labelCardH, 2.0)
+    const labelBgMesh = this.makeRoundedRectMesh(labelCardW, labelCardH, 2.0)
     this.addMeshVisual(label, "LabelBg", labelBgMesh, this.whiteMat, new vec3(0, 0, 0))
     const labelTextObj = global.scene.createSceneObject("LabelText")
     labelTextObj.setParent(label)
     labelTextObj.getTransform().setLocalPosition(new vec3(0, 0, 1.0))
-    const labelText = this.addTextDirect(labelTextObj, "", BODY_SIZE, this.navyMat)
+    const labelText = this.addTextDirect(labelTextObj, "", labelFontSize, this.navyMat)
     label.enabled = false
 
     // Pins — small discs in front of the fixture
