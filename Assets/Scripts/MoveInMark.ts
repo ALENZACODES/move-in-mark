@@ -242,7 +242,7 @@ export class MoveInMark extends BaseScriptComponent {
     //     edge stays well inside the SPECS display FOV, leaving clear room for the mini-room.
     const panel = global.scene.createSceneObject("ReportPanel")
     panel.setParent(this.reportTable)
-    panel.getTransform().setLocalPosition(new vec3(0, 10, -110))
+    panel.getTransform().setLocalPosition(new vec3(0, 17, -110))
     panel.getTransform().setLocalRotation(quat.quatIdentity())
     const panelBgMesh = this.makeRoundedRectMesh(50, 28, 2.0)
     this.addMeshVisual(panel, "PanelBg", panelBgMesh, this.whiteMat, new vec3(0, 0, 0))
@@ -278,16 +278,16 @@ export class MoveInMark extends BaseScriptComponent {
     //     Pin spacing 5 cm horiz / 7 cm vert, pin diameter 1.8 cm → gap ≥ 3.2 cm; edge margin ≥ 3 cm.
     const mini = global.scene.createSceneObject("MiniRoom")
     mini.setParent(this.reportTable)
-    mini.getTransform().setLocalPosition(new vec3(0, -18, -70))
+    mini.getTransform().setLocalPosition(new vec3(0, -5.3, -70))
     mini.getTransform().setLocalRotation(quat.fromEulerAngles(-0.436, 0, 0))   // -25°
-    const miniOutline = this.makeRoundedRectMesh(24, 16, 2.0)
+    const miniOutline = this.makeRoundedRectMesh(20, 12, 2.0)
     const outlineObj = this.addMeshVisual(mini, "MiniOutline", miniOutline, this.navyMat, new vec3(0, 0, -0.1))
     this.forceOnTop(outlineObj, 100)
-    const miniFloorMesh = this.makeRoundedRectMesh(22, 14, 1.5)
+    const miniFloorMesh = this.makeRoundedRectMesh(18, 10, 1.5)
     const floorObj = this.addMeshVisual(mini, "MiniFloor", miniFloorMesh, this.whiteMat, new vec3(0, 0, 0))
     this.forceOnTop(floorObj, 101)
-    const gridX = [-7.5, -2.5, 2.5, 7.5]
-    const gridY = [3.5, -3.5]
+    const gridX = [-6.75, -2.25, 2.25, 6.75]
+    const gridY = [3, -3]
     for (let i = 0; i < FIXTURES.length; i++) {
       const col = i % 4
       const row = i < 4 ? 0 : 1
