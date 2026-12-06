@@ -4,6 +4,45 @@ Move-In Mark is a Spectacles Lens prototype for first-time renters. It guides ei
 
 Author: John Khan, Toronto, Ontario.
 
+* Demo video (2:38): https://youtu.be/7Njh2xkWdis
+* Devpost entry: https://devpost.com/software/move-in-mark
+
+## For judges: what to look at
+
+| If you have | Look at |
+|---|---|
+| 1 minute | The video from 0:30 to 1:25: the CO alarm check, Problem, Help and source, Back, No sound, and the red pin that stays on the alarm. All of it is normal clicks in Interactive Preview. |
+| 5 minutes | [Assets/Scripts/MoveInMark.ts](Assets/Scripts/MoveInMark.ts), the single component that builds the fixtures, cards, pins and report, then the seven LEAF scenarios in [Assets/Scripts/scenarios/](Assets/Scripts/scenarios/). |
+| 10 minutes | [devpost/design-brief.md](devpost/design-brief.md), the plan written with the Devpost Learn skill pack, then [devpost/build-evidence.md](devpost/build-evidence.md), which holds the CLAD and Lens Studio MCP session records, and the latest LEAF log in [devpost/leaf-results-r4.txt](devpost/leaf-results-r4.txt). |
+
+What makes it a glasses Lens and not a phone checklist: each result is pinned to the fixture it belongs to. A failed CO alarm stays marked red on the wall where you found it, the report can send you back to it, and you can change the result in place. Your hands stay free for the actual test.
+
+![One check, start to finish](devpost/gallery/01-flow.png)
+
+### What the video shows live, and what it states
+
+To be clear about the evidence:
+
+* **Live in the video, normal input:** Start checks, the smoke alarm check and its three answers, the CO alarm Problem route through Help and source, Back and No sound, the red pin staying on the CO alarm, a Review issue click on the finished report, and a Start over click.
+* **Shown as a caption card, covered by LEAF:** the other six checks, and Couldn't test followed by Edit result. These behaviours are checked by `C6_EdgeCases` and `C7_BackUntestedEditReview`, which passed in the latest run, but a live take of them is not in this cut.
+* **Not in the prototype:** real object recognition and testing on physical Spectacles. The fixtures are stand-ins placed at real heights around you.
+
+### Demo timeline
+
+| Time | What you see |
+|---|---|
+| 0:08 | Start checks, live |
+| 0:12 | Check 1 of 8, smoke alarm on the ceiling, and its test instruction |
+| 0:21 | Works, Problem or Couldn't test |
+| 0:30 | Check 2 of 8, CO alarm on the wall by the door |
+| 0:53 | Help and source page for the CO alarm, then Back |
+| 1:02 | No sound is chosen and a red mark stays on the fixture |
+| 1:25 | Caption cards for the other six checks and for Couldn't test then Edit result |
+| 1:40 | The finished report, then a live Review issue click |
+| 1:53 | Start over |
+| 1:59 | How it was built with the skill pack, CLAD and the Lens Studio MCP |
+| 2:09 | LEAF panel recording and the seven passing results |
+
 ![Start card](devpost/screens/final-r4/01-start.png)
 
 ## Why glasses
@@ -15,13 +54,15 @@ On move-in day your hands are busy. You are pressing a smoke alarm test button, 
 | # | Check | Where it sits | Question | Problem choices |
 |---|---|---|---|---|
 | 1 | Smoke alarm | Ceiling, about 2.5 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
-| 2 | CO alarm | Wall, about 1.7 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
+| 2 | CO alarm | Wall by the door, about 1.7 m up | Did the alarm sound? | No sound, Missing, Weak or chirping |
 | 3 | Entry door lock | Door, about 1 m up | Does the door latch, lock and unlock? | Doesn't latch, Key sticks, Deadbolt broken |
 | 4 | Window | Wall, about 1.2 m up | Does the window open, close and lock without visible damage? | Won't open, Won't lock, Cracked |
 | 5 | Kitchen tap | Counter, about 0.9 m up | Do hot and cold water run with good pressure and no leaks? | No hot water, Leaks, Low pressure |
 | 6 | Bathroom tap | Counter, about 0.9 m up | Do hot and cold water run with good pressure and no leaks? | No hot water, Leaks, Low pressure |
 | 7 | Electrical outlet | Wall, about 0.3 m up | Is the outlet intact and supplying power? | No power, Loose, Scorched |
-| 8 | Walls and floors | Low on a wall | Are the walls and floors free of visible damage? | Hole or dent, Stain, Water damage |
+| 8 | Walls and floors | Low on a wall, about 0.4 m up | Are the walls and floors free of visible damage? | Hole or dent, Stain, Water damage |
+
+![Eight checks at their heights](devpost/gallery/02-heights.png)
 
 ## How it works
 
@@ -50,6 +91,8 @@ The demo video was recorded with Capture Mode empty, using normal clicks and dra
 The Lens was planned with the Devpost Learn skill pack, which produced a design brief with testable done criteria. It was then built in Lens Studio 5.25 through the CLAD plugin and the Lens Studio MCP, on the Spectacles Base Template with the Spectacles Interaction Kit.
 
 CLAD (Closed Loop Agentic Development) supplies Lens Studio-specific agents and skills to the coding assistant. The Lens Studio MCP server provides tools for working with the open project's scene, assets, scripts, Preview and Logger. The repository includes the planning brief, project instructions and seven registered LEAF scenarios that map the brief's acceptance criteria to checks in the preview.
+
+How CLAD and the MCP were used in practice: the build ran as 27 recorded CLAD sessions, about 2,000 agent turns and a little over 6 hours of session time in total, from the first build pass through polish, Round 2 to Round 4 fixes and the demo pass. Each session started from a saved prompt file and ended with a stored summary. The full list, with turns and duration per session, is in section 2 of [devpost/build-evidence.md](devpost/build-evidence.md). A complete per-call MCP log was not stored, so none is claimed here.
 
 ## Tests
 
@@ -97,7 +140,7 @@ Move-In Mark is a checklist, not legal advice.
 * `Assets/Scripts/MoveInMark.ts` builds the fixtures, cards, buttons and report, and runs the flow.
 * `Assets/Scripts/scenarios/` holds the LEAF scenarios.
 * `Assets/Fonts/` holds Atkinson Hyperlegible, the only typeface used.
-* `devpost/` holds the design brief, the screenshots and the video plan.
+* `devpost/` holds the design brief, the build evidence, the LEAF logs, the screenshots, the gallery images and the video plan. `devpost/screens/final-r4/` is the current set. The other folders under `devpost/screens/` are earlier rounds, kept as history.
 * `licenses/` holds third party licences.
 
 The visual system uses navy #011F5B for cards and text, with red #990000 only for problems, on a bright foreground so the type stays readable on an additive display.
